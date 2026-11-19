@@ -1,0 +1,166 @@
+{
+  "entities": {
+    "LegalConversation": {
+      "title": "LegalConversation",
+      "description": "Hilo de conversación jurídica paraguaya asociado a un usuario autenticado.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID de Firebase Auth del propietario."
+        },
+        "title": {
+          "type": "string",
+          "description": "Título breve de la consulta legal (1 a 160 caracteres)."
+        },
+        "lastMessagePreview": {
+          "type": "string",
+          "description": "Vista previa del último mensaje (hasta 300 caracteres)."
+        },
+        "topicTag": {
+          "type": "string",
+          "description": "Materia jurídica principal (ej. Civil, Laboral, Penal, Constitucional, BACN)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp del servidor al crear el hilo (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp del servidor de última actualización (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["userId", "title", "lastMessagePreview", "topicTag", "createdAt", "updatedAt"]
+    },
+    "LegalMessage": {
+      "title": "LegalMessage",
+      "description": "Mensaje individual dentro de una conversación jurídica.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID de Firebase Auth del propietario."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user", "model"],
+          "description": "Emisor del mensaje en la conversación multi-turno."
+        },
+        "content": {
+          "type": "string",
+          "description": "Texto del mensaje o respuesta generada por Gemini (1 a 20000 caracteres)."
+        },
+        "portalContextUrl": {
+          "type": "string",
+          "description": "URL opcional del portal BACN o CSJ/PJ desde donde se originó la consulta."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp del servidor (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["userId", "role", "content", "createdAt"]
+    },
+    "LegalNote": {
+      "title": "LegalNote",
+      "description": "Nota jurídica guardada o resumida por Gemini para referencia del profesional.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID de Firebase Auth del propietario."
+        },
+        "title": {
+          "type": "string",
+          "description": "Título de la nota jurídica (1 a 160 caracteres)."
+        },
+        "content": {
+          "type": "string",
+          "description": "Contenido de la nota o resumen jurídico (1 a 20000 caracteres)."
+        },
+        "category": {
+          "type": "string",
+          "description": "Categoría de la nota (ej. Consulta IA, BACN, CSJ / PJ)."
+        },
+        "sourceReference": {
+          "type": "string",
+          "description": "Referencia legal o URL oficial opcional."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp del servidor al crear la nota (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp del servidor al actualizar la nota (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["userId", "title", "content", "category", "createdAt", "updatedAt"]
+    },
+    "OfficialNotice": {
+      "title": "OfficialNotice",
+      "description": "Aviso o comunicado jurídico oficial publicado por el Administrador.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Título del comunicado oficial (1 a 160 caracteres)."
+        },
+        "body": {
+          "type": "string",
+          "description": "Detalle del aviso jurídico o acordada (1 a 2000 caracteres)."
+        },
+        "sourceLabel": {
+          "type": "string",
+          "description": "Fuente institucional (ej. CSJ, BACN, Administración)."
+        },
+        "targetUrl": {
+          "type": "string",
+          "description": "Enlace oficial opcional al portal BACN o CSJ."
+        },
+        "published": {
+          "type": "boolean",
+          "description": "Indica si el aviso es visible para los usuarios autenticados."
+        },
+        "createdByEmail": {
+          "type": "string",
+          "description": "Correo verificado del administrador creador."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp del servidor al crear el aviso (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp del servidor al actualizar el aviso (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["title", "body", "sourceLabel", "published", "createdByEmail", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/conversations/{conversationId}": {
+      "schema": { "$ref": "#/entities/LegalConversation" },
+      "description": "Hilos de consulta legal propiedad exclusiva del usuario autenticado."
+    },
+    "/users/{userId}/conversations/{conversationId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/LegalMessage" },
+      "description": "Mensajes inmutables de cada hilo de consulta legal."
+    },
+    "/users/{userId}/legalNotes/{noteId}": {
+      "schema": { "$ref": "#/entities/LegalNote" },
+      "description": "Notas jurídicas y resúmenes guardados por el usuario."
+    },
+    "/officialNotices/{noticeId}": {
+      "schema": { "$ref": "#/entities/OfficialNotice" },
+      "description": "Avisos oficiales publicados por el Administrador (Cristhian Paranderi)."
+    }
+  }
+}

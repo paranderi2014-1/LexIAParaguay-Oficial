@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name">LexIA Paraguay</string>
+    <string name="app_subtitle">Inteligencia Jurídica Paraguaya</string>
+    <string name="official_reference">Referencia oficial: www.lexiapy.com</string>
+    <string name="sign_in_google">Iniciar sesión con Google</string>
+    <string name="sign_out">Cerrar sesión</string>
+    <string name="legal_disclaimer">Orientación jurídica generada por IA. Verifique siempre los textos vigentes en el BACN y la CSJ.</string>
+</resources>

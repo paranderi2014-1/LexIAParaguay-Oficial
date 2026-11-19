@@ -1,0 +1,6 @@
+{
+  "name": "LexIA Paraguay",
+  "description": "Asistente jurídico con IA para Paraguay, legislación BACN y portales de gestión judicial PJ/CSJ.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
