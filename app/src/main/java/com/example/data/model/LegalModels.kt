@@ -12,6 +12,91 @@ sealed interface UiState<out T> {
     data class Error(val message: String) : UiState<Nothing>
 }
 
+enum class UserProfile(val label: String, val shortLabel: String, val subtitle: String) {
+    ABOGADO("Perfil Abogado", "Abogado", "Herramientas procesales, expedientes y citas técnicas"),
+    CIUDADANO("Perfil Ciudadano", "Ciudadano", "Derechos cotidianos, trámites claros y liquidaciones")
+}
+
+enum class LegalField(val displayName: String) {
+    CIVIL_COMERCIAL("Civil y Comercial"),
+    PENAL("Penal"),
+    LABORAL("Laboral"),
+    NINEZ_ADOLESCENCIA("Niñez y Adolescencia"),
+    CONSTITUCIONAL("Constitucional"),
+    CONTENCIOSO_ADMINISTRATIVO("Contencioso Admin.");
+
+    companion object {
+        fun fromName(raw: String?): LegalField {
+            return entries.firstOrNull { it.name == raw } ?: CIVIL_COMERCIAL
+        }
+    }
+}
+
+enum class CaseStatus(val label: String, val colorHex: Long) {
+    EN_TRAMITE("En Trámite", 0xFFF59E0B),
+    AUTOS_PARA_SENTENCIA("Autos p/ Sentencia", 0xFF3B82F6),
+    APELACION("En Apelación", 0xFF8B5CF6),
+    PLAZO_URGENTE("Plazo Urgente", 0xFFEF4444),
+    CONCLUIDO("Concluido", 0xFF10B981);
+
+    companion object {
+        fun fromName(raw: String?): CaseStatus {
+            return entries.firstOrNull { it.name == raw } ?: EN_TRAMITE
+        }
+    }
+}
+
+data class LawArticle(
+    val id: String,
+    val codeName: String,
+    val articleNumber: String,
+    val title: String,
+    val field: LegalField,
+    val content: String,
+    val jurisprudenceQuote: String? = null
+)
+
+@Keep
+@IgnoreExtraProperties
+data class CaseRecord(
+    @DocumentId val id: String = "",
+    val userId: String = "",
+    val caseNumber: String = "",
+    val title: String = "",
+    val court: String = "",
+    val secretary: String = "",
+    val judge: String = "",
+    val clientName: String = "",
+    val counterpartyName: String = "",
+    val legalField: String = LegalField.CIVIL_COMERCIAL.name,
+    val status: String = CaseStatus.EN_TRAMITE.name,
+    val encrypted: Boolean = true,
+    val encryptionHash: String = "",
+    val notes: String = "",
+    val documentsCount: Int = 1,
+    val lastUpdatedMillis: Long = 0L,
+    @ServerTimestamp val createdAt: Timestamp? = null,
+    @ServerTimestamp val updatedAt: Timestamp? = null
+)
+
+@Keep
+@IgnoreExtraProperties
+data class DeadlineRecord(
+    @DocumentId val id: String = "",
+    val userId: String = "",
+    val caseId: String = "custom-case",
+    val caseTitle: String = "",
+    val title: String = "",
+    val description: String = "",
+    val dueDateMillis: Long = 0L,
+    val businessDaysRemaining: Int = 5,
+    val fatal: Boolean = true,
+    val completed: Boolean = false,
+    val reminderHour: Int = 9,
+    @ServerTimestamp val createdAt: Timestamp? = null,
+    @ServerTimestamp val updatedAt: Timestamp? = null
+)
+
 @Keep
 @IgnoreExtraProperties
 data class LegalConversation(
@@ -20,8 +105,8 @@ data class LegalConversation(
     val title: String = "",
     val lastMessagePreview: String = "",
     val topicTag: String = "General",
-    val createdAt: Timestamp? = null,
-    val updatedAt: Timestamp? = null
+    @ServerTimestamp val createdAt: Timestamp? = null,
+    @ServerTimestamp val updatedAt: Timestamp? = null
 )
 
 @Keep
@@ -32,7 +117,7 @@ data class LegalMessage(
     val role: String = "user",
     val content: String = "",
     val portalContextUrl: String? = null,
-    val createdAt: Timestamp? = null
+    @ServerTimestamp val createdAt: Timestamp? = null
 )
 
 @Keep
@@ -44,8 +129,8 @@ data class LegalNote(
     val content: String = "",
     val category: String = "Consulta IA",
     val sourceReference: String? = null,
-    val createdAt: Timestamp? = null,
-    val updatedAt: Timestamp? = null
+    @ServerTimestamp val createdAt: Timestamp? = null,
+    @ServerTimestamp val updatedAt: Timestamp? = null
 )
 
 @Keep
@@ -60,6 +145,73 @@ data class OfficialNotice(
     val createdByEmail: String = "",
     @ServerTimestamp val createdAt: Timestamp? = null,
     @ServerTimestamp val updatedAt: Timestamp? = null
+)
+
+enum class AppRole(val label: String) {
+    ADMIN("Administrador"),
+    ABOGADO("Abogado"),
+    CIUDADANO("Ciudadano");
+
+    companion object {
+        fun fromRaw(raw: String?): AppRole {
+            return entries.firstOrNull {
+                it.name.equals(raw, ignoreCase = true) ||
+                    it.label.equals(raw, ignoreCase = true)
+            } ?: ABOGADO
+        }
+    }
+}
+
+@Keep
+@IgnoreExtraProperties
+data class BacnFavorite(
+    @DocumentId val id: String = "",
+    val userId: String = "",
+    val title: String = "",
+    val url: String = "",
+    val lawCodeOrArticle: String = "",
+    val category: String = "BACN",
+    @ServerTimestamp val createdAt: Timestamp? = null
+)
+
+@Keep
+@IgnoreExtraProperties
+data class UserAccountProfile(
+    @DocumentId val id: String = "",
+    val userId: String = "",
+    val email: String = "",
+    val displayName: String = "",
+    val role: String = AppRole.ABOGADO.name,
+    val active: Boolean = true,
+    @ServerTimestamp val createdAt: Timestamp? = null,
+    @ServerTimestamp val updatedAt: Timestamp? = null
+)
+
+@Keep
+@IgnoreExtraProperties
+data class AppGlobalConfig(
+    val welcomeHeadline: String = "Asistente Jurídico Especializado en Normativa Paraguaya",
+    val bacnBaseUrl: String = "https://www.bacn.gov.py/leyes-paraguayas",
+    val supportEmail: String = "soporte@lexiapy.com",
+    val maintenanceNotice: String = "",
+    val updatedByEmail: String = "",
+    @ServerTimestamp val updatedAt: Timestamp? = null
+)
+
+data class WebViewSnapshot(
+    val url: String = "",
+    val title: String = "",
+    val extractedText: String = "",
+    val updatedAtMillis: Long = 0L
+)
+
+data class BacnLawBookmarkLink(
+    val id: String,
+    val title: String,
+    val lawCodeOrArticle: String,
+    val category: String,
+    val url: String,
+    val description: String
 )
 
 object AdminConfig {
@@ -156,7 +308,7 @@ object ParaguayanLegalCatalog {
     val promptTemplates = listOf(
         LegalPromptTemplate(
             title = "Plazos del Código Procesal Civil",
-            topicTag = "Civil",
+            topicTag = "Civil y Procesal",
             prompt = "¿Cuáles son los plazos principales para contestar demanda, oponer excepciones previas y apelar sentencias en el Código Procesal Civil paraguayo (Ley N° 1337/88)?"
         ),
         LegalPromptTemplate(
@@ -173,6 +325,65 @@ object ParaguayanLegalCatalog {
             title = "Tasas judiciales CSJ",
             topicTag = "Gestión CSJ",
             prompt = "¿Cómo funciona la liquidación y fiscalización electrónica de tasas judiciales ante el Departamento de Ingresos Judiciales de la CSJ?"
+        )
+    )
+
+    val bacnDirectLinks = listOf(
+        BacnLawBookmarkLink(
+            id = "bacn_constitucion_1992",
+            title = "Constitución de la República del Paraguay (1992)",
+            lawCodeOrArticle = "Carta Magna 1992",
+            category = "Constitucional",
+            url = "https://www.bacn.gov.py/constitucion-nacional-de-la-republica-del-paraguay",
+            description = "Derechos, deberes, garantías constitucionales (Amparo, Habeas Data) y organización del Estado."
+        ),
+        BacnLawBookmarkLink(
+            id = "bacn_ley_1183_85",
+            title = "Código Civil Paraguayo",
+            lawCodeOrArticle = "Ley N° 1183/1985",
+            category = "Civil",
+            url = "https://www.bacn.gov.py/leyes-paraguayas/5247/ley-n-1183-codigo-civil",
+            description = "Obligaciones, contratos, locaciones, derechos reales, responsabilidad civil y sucesiones."
+        ),
+        BacnLawBookmarkLink(
+            id = "bacn_ley_1337_88",
+            title = "Código Procesal Civil",
+            lawCodeOrArticle = "Ley N° 1337/1988",
+            category = "Procesal Civil",
+            url = "https://www.bacn.gov.py/leyes-paraguayas/3118/ley-n-1337-codigo-procesal-civil",
+            description = "Plazos procesales (Art. 145), juicio ordinario, ejecutivo, desalojo y recursos."
+        ),
+        BacnLawBookmarkLink(
+            id = "bacn_ley_213_93",
+            title = "Código del Trabajo",
+            lawCodeOrArticle = "Ley N° 213/1993",
+            category = "Laboral",
+            url = "https://www.bacn.gov.py/leyes-paraguayas/2608/ley-n-213-establece-el-codigo-del-trabajo",
+            description = "Contratos laborales, preaviso, indemnización por despido, aguinaldo, salario y estabilidad."
+        ),
+        BacnLawBookmarkLink(
+            id = "bacn_ley_1160_97",
+            title = "Código Penal Paraguayo",
+            lawCodeOrArticle = "Ley N° 1160/1997",
+            category = "Penal",
+            url = "https://www.bacn.gov.py/leyes-paraguayas/2359/codigo-penal",
+            description = "Hechos punibles, penas, medidas de seguridad y prescripción penal."
+        ),
+        BacnLawBookmarkLink(
+            id = "bacn_ley_1680_01",
+            title = "Código de la Niñez y la Adolescencia",
+            lawCodeOrArticle = "Ley N° 1680/2001",
+            category = "Niñez",
+            url = "https://www.bacn.gov.py/leyes-paraguayas/2588/ley-n-1680-codigo-de-la-ninez-y-la-adolescencia",
+            description = "Asistencia alimentaria, convivencia, tutela y protección integral."
+        ),
+        BacnLawBookmarkLink(
+            id = "bacn_ley_6534_20",
+            title = "Protección de Datos Personales Crediticios",
+            lawCodeOrArticle = "Ley N° 6534/2020",
+            category = "Datos y Crédito",
+            url = "https://www.bacn.gov.py/leyes-paraguayas/9431/ley-n-6534-de-proteccion-de-datos-personales-crediticios",
+            description = "Derechos ARCO, actualización de historial crediticio y sanciones por uso indebido."
         )
     )
 }

@@ -27,12 +27,15 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AdminPanelSettings
+import androidx.compose.material.icons.filled.Analytics
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Campaign
 import androidx.compose.material.icons.filled.ChatBubbleOutline
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Gavel
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.OpenInBrowser
@@ -61,35 +64,56 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.R
+import androidx.compose.material.icons.filled.Star
+import com.example.data.model.AppGlobalConfig
+import com.example.data.model.BacnFavorite
 import com.example.data.model.LegalConversation
 import com.example.data.model.LegalNote
 import com.example.data.model.OfficialNotice
 import com.example.data.model.ParaguayanLegalCatalog
 import com.example.data.model.PortalResource
 import com.example.data.model.UiState
+import com.example.data.model.UserProfile
+import com.example.ui.theme.NavyPrimary
+import com.example.ui.theme.NavySecondary
+import com.example.ui.theme.PureWhite
+import com.example.ui.theme.StatusResolved
+import com.example.ui.theme.StatusUrgent
 import com.example.ui.viewmodel.AppTab
 
 @Composable
 fun InicioScreen(
     userDisplayName: String,
     userEmail: String,
+    userProfile: UserProfile,
     isAdmin: Boolean,
+    casesCount: Int,
+    urgentDeadlinesCount: Int,
     officialNoticesState: UiState<List<OfficialNotice>>,
+    bacnFavoritesState: UiState<List<BacnFavorite>>,
     conversationsState: UiState<List<LegalConversation>>,
     notesState: UiState<List<LegalNote>>,
+    appGlobalConfig: AppGlobalConfig,
     onStartNewChat: () -> Unit,
     onRunPromptTemplate: (String, String) -> Unit,
     onOpenConversation: (String) -> Unit,
     onNavigateTab: (AppTab) -> Unit,
+    onOpenLawsTab: (Int) -> Unit,
+    onOpenDespachoTab: (Int) -> Unit,
     onOpenPortal: (PortalResource) -> Unit,
     onOpenUrl: (url: String, title: String) -> Unit,
+    onRemoveFavorite: (String) -> Unit,
     onSaveNote: (noteId: String?, title: String, content: String, category: String) -> Unit,
     onDeleteNote: (String) -> Unit,
     onSignOutClick: () -> Unit
@@ -98,7 +122,9 @@ fun InicioScreen(
     var showNewNoteDialog by remember { mutableStateOf(false) }
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
@@ -123,9 +149,11 @@ fun InicioScreen(
                         )
                         if (isAdmin) {
                             Surface(
-                                color = MaterialTheme.colorScheme.secondaryContainer,
+                                color = MaterialTheme.colorScheme.primaryContainer,
                                 shape = RoundedCornerShape(10.dp),
-                                modifier = Modifier.testTag("admin_role_badge")
+                                modifier = Modifier
+                                    .clickable { onNavigateTab(AppTab.ADMIN) }
+                                    .testTag("admin_role_badge")
                             ) {
                                 Row(
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
@@ -135,21 +163,22 @@ fun InicioScreen(
                                     Icon(
                                         imageVector = Icons.Filled.AdminPanelSettings,
                                         contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                        tint = MaterialTheme.colorScheme.primary,
                                         modifier = Modifier.size(14.dp)
                                     )
                                     Text(
                                         text = "Administrador",
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSecondaryContainer
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer
                                     )
                                 }
                             }
                         }
                     }
                     if (userEmail.isNotBlank()) {
+                        val roleTag = if (isAdmin) "Administrador" else "Abogado"
                         Text(
-                            text = userEmail,
+                            text = "$userEmail • $roleTag (${userProfile.shortLabel})",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
@@ -172,12 +201,12 @@ fun InicioScreen(
             }
         }
 
-        // Hero Banner Card
+        // Hero Banner Card (LexiaPy Navy Institutional Gradient)
         item {
             Card(
-                shape = RoundedCornerShape(22.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-                elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = NavyPrimary),
+                elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Box(modifier = Modifier.fillMaxWidth()) {
@@ -186,9 +215,9 @@ fun InicioScreen(
                         contentDescription = "Banner LexIA Paraguay",
                         modifier = Modifier
                             .matchParentSize()
-                            .clip(RoundedCornerShape(22.dp)),
+                            .clip(RoundedCornerShape(16.dp)),
                         contentScale = ContentScale.Crop,
-                        alpha = 0.24f
+                        alpha = 0.22f
                     )
                     Box(
                         modifier = Modifier
@@ -196,8 +225,8 @@ fun InicioScreen(
                             .background(
                                 Brush.horizontalGradient(
                                     colors = listOf(
-                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.92f),
-                                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.78f)
+                                        NavyPrimary.copy(alpha = 0.94f),
+                                        NavySecondary.copy(alpha = 0.85f)
                                     )
                                 )
                             )
@@ -212,34 +241,36 @@ fun InicioScreen(
                             Icon(
                                 imageVector = Icons.Filled.AutoAwesome,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.secondary,
+                                tint = PureWhite,
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "ASISTENTE JURÍDICO IA",
+                                text = "ASISTENTE JURÍDICO IA • ${userProfile.shortLabel.uppercase()}",
                                 style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.secondary
+                                color = PureWhite.copy(alpha = 0.9f)
                             )
                         }
                         Text(
-                            text = "Consulta normativa y estrategia procesal paraguaya",
+                            text = appGlobalConfig.welcomeHeadline.ifBlank {
+                                "Consulta normativa y estrategia procesal paraguaya"
+                            },
                             style = MaterialTheme.typography.titleLarge,
-                            color = MaterialTheme.colorScheme.onPrimary
+                            color = PureWhite
                         )
                         Text(
                             text = "Conversaciones multi-turno fundamentadas en el BACN, Códigos vigentes y Acordadas de la CSJ.",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f)
+                            color = PureWhite.copy(alpha = 0.85f)
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Button(
                             onClick = onStartNewChat,
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.secondary,
-                                contentColor = MaterialTheme.colorScheme.onSecondary
+                                containerColor = PureWhite,
+                                contentColor = NavyPrimary
                             ),
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(12.dp),
                             modifier = Modifier
                                 .heightIn(min = 48.dp)
                                 .testTag("hero_start_chat_button")
@@ -250,9 +281,74 @@ fun InicioScreen(
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Iniciar nueva consulta")
+                            Text("Iniciar nueva consulta", fontWeight = FontWeight.Bold)
                         }
                     }
+                }
+            }
+        }
+
+        // Despacho & LexiaPy Modules Quick Grid
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    text = "Gestión del Despacho Jurídico",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onBackground
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    DespachoShortcutCard(
+                        title = "Expedientes",
+                        badge = "$casesCount causas",
+                        badgeColor = MaterialTheme.colorScheme.primary,
+                        icon = Icons.Filled.Folder,
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("home_shortcut_cases"),
+                        onClick = { onOpenDespachoTab(0) }
+                    )
+                    DespachoShortcutCard(
+                        title = "Plazos Art. 145",
+                        badge = if (urgentDeadlinesCount > 0) {
+                            "$urgentDeadlinesCount urgentes"
+                        } else {
+                            "Al día"
+                        },
+                        badgeColor = if (urgentDeadlinesCount > 0) StatusUrgent else StatusResolved,
+                        icon = Icons.Filled.CalendarMonth,
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("home_shortcut_deadlines"),
+                        onClick = { onOpenDespachoTab(1) }
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    DespachoShortcutCard(
+                        title = "Leyes y CSJ",
+                        badge = "15 artículos",
+                        badgeColor = MaterialTheme.colorScheme.secondary,
+                        icon = Icons.Filled.MenuBook,
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("home_shortcut_laws"),
+                        onClick = { onOpenLawsTab(0) }
+                    )
+                    DespachoShortcutCard(
+                        title = "Reportes",
+                        badge = "CSV / Informe",
+                        badgeColor = MaterialTheme.colorScheme.primary,
+                        icon = Icons.Filled.Analytics,
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("home_shortcut_reports"),
+                        onClick = { onNavigateTab(AppTab.REPORTES) }
+                    )
                 }
             }
         }
@@ -265,14 +361,13 @@ fun InicioScreen(
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onBackground
                 )
-                LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     items(ParaguayanLegalCatalog.promptTemplates) { template ->
                         Card(
-                            shape = RoundedCornerShape(16.dp),
+                            shape = RoundedCornerShape(14.dp),
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.6f)),
+                            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)),
                             modifier = Modifier
                                 .width(236.dp)
                                 .clickable {
@@ -285,13 +380,13 @@ fun InicioScreen(
                                 verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 Surface(
-                                    color = MaterialTheme.colorScheme.secondaryContainer,
+                                    color = MaterialTheme.colorScheme.primaryContainer,
                                     shape = RoundedCornerShape(8.dp)
                                 ) {
                                     Text(
                                         text = template.topicTag,
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                                     )
                                 }
@@ -330,7 +425,7 @@ fun InicioScreen(
                         color = MaterialTheme.colorScheme.onBackground
                     )
                     TextButton(
-                        onClick = { onNavigateTab(AppTab.GESTION) },
+                        onClick = { onOpenDespachoTab(2) },
                         modifier = Modifier.testTag("view_all_portals_button")
                     ) {
                         Text("Ver todos")
@@ -362,6 +457,164 @@ fun InicioScreen(
             }
         }
 
+        if (appGlobalConfig.maintenanceNotice.isNotBlank()) {
+            item {
+                Surface(
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Campaign,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.secondary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Text(
+                            text = appGlobalConfig.maintenanceNotice,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer
+                        )
+                    }
+                }
+            }
+        }
+
+        // BACN Favorites Section (Perfil del Usuario)
+        item {
+            SectionHeaderRow(
+                title = "Leyes Favoritas de la BACN",
+                actionLabel = "Explorar BACN",
+                onAction = { onOpenLawsTab(1) }
+            )
+        }
+
+        when (bacnFavoritesState) {
+            is UiState.Loading -> {
+                item {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 10.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator(modifier = Modifier.size(24.dp))
+                    }
+                }
+            }
+            is UiState.Error -> {
+                item {
+                    ErrorNoticeCard(message = bacnFavoritesState.message)
+                }
+            }
+            is UiState.Success -> {
+                val favs = bacnFavoritesState.data
+                if (favs.isEmpty()) {
+                    item {
+                        EmptySectionCard(
+                            title = "Aún no tienes leyes BACN guardadas",
+                            subtitle = "En Leyes PY -> Portales BACN o desde el navegador integrado toca la estrella para guardar tus leyes de consulta frecuente."
+                        )
+                    }
+                } else {
+                    items(favs, key = { "fav_${it.id}" }) { fav ->
+                        Card(
+                            shape = RoundedCornerShape(14.dp),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("bacn_favorite_card_${fav.id}")
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Filled.Star,
+                                            contentDescription = null,
+                                            tint = Color(0xFFD97706),
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = fav.title,
+                                                style = MaterialTheme.typography.titleSmall,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            Text(
+                                                text = "${fav.lawCodeOrArticle.ifBlank { fav.category }} • ${fav.url}",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                    }
+                                    IconButton(
+                                        onClick = { onRemoveFavorite(fav.id) },
+                                        modifier = Modifier
+                                            .size(44.dp)
+                                            .testTag("remove_fav_${fav.id}")
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Filled.DeleteOutline,
+                                            contentDescription = "Quitar favorito",
+                                            tint = MaterialTheme.colorScheme.error
+                                        )
+                                    }
+                                }
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    OutlinedButton(
+                                        onClick = { onOpenUrl(fav.url, fav.title) },
+                                        shape = RoundedCornerShape(10.dp),
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Icon(Icons.Filled.OpenInBrowser, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text("Abrir ley", fontSize = 12.sp)
+                                    }
+                                    Button(
+                                        onClick = {
+                                            onRunPromptTemplate(
+                                                "Resume los alcances y artículos clave de '${fav.title}' (${fav.lawCodeOrArticle}).",
+                                                "BACN"
+                                            )
+                                        },
+                                        shape = RoundedCornerShape(10.dp),
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Icon(Icons.Filled.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text("Resumen IA", fontSize = 12.sp)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         // Official Admin Notices
         when (officialNoticesState) {
             is UiState.Success -> {
@@ -379,15 +632,16 @@ fun InicioScreen(
                     item {
                         EmptySectionCard(
                             title = "Sin comunicados publicados",
-                            subtitle = "Como administrador, puedes publicar avisos legales o enlaces a nuevas leyes desde la pestaña Admin."
+                            subtitle = "Como administrador, puedes publicar avisos legales o enlaces a nuevas leyes desde el Panel Admin."
                         )
                     }
                 } else if (publishedNotices.isNotEmpty()) {
                     items(publishedNotices, key = { "home_notice_${it.id}" }) { notice ->
                         Card(
-                            shape = RoundedCornerShape(16.dp),
+                            shape = RoundedCornerShape(14.dp),
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.5f)),
+                            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.45f)),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("official_notice_card_${notice.id}")
@@ -407,8 +661,8 @@ fun InicioScreen(
                                         )
                                     },
                                     colors = AssistChipDefaults.assistChipColors(
-                                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                        labelColor = MaterialTheme.colorScheme.onSecondaryContainer
+                                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                        labelColor = MaterialTheme.colorScheme.onPrimaryContainer
                                     )
                                 )
                                 Text(
@@ -488,9 +742,10 @@ fun InicioScreen(
                 } else {
                     items(recent, key = { "conv_${it.id}" }) { conv ->
                         Card(
-                            shape = RoundedCornerShape(16.dp),
+                            shape = RoundedCornerShape(14.dp),
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)),
+                            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable { onOpenConversation(conv.id) }
@@ -601,9 +856,10 @@ fun InicioScreen(
                 } else {
                     items(notesState.data, key = { "note_${it.id}" }) { note ->
                         Card(
-                            shape = RoundedCornerShape(16.dp),
+                            shape = RoundedCornerShape(14.dp),
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)),
+                            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("legal_note_card_${note.id}")
@@ -628,8 +884,8 @@ fun InicioScreen(
                                             )
                                         },
                                         colors = AssistChipDefaults.assistChipColors(
-                                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                            labelColor = MaterialTheme.colorScheme.onSecondaryContainer
+                                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                            labelColor = MaterialTheme.colorScheme.onPrimaryContainer
                                         )
                                     )
                                     Row {
@@ -708,17 +964,75 @@ fun InicioScreen(
 }
 
 @Composable
-private fun QuickPortalCard(
+private fun DespachoShortcutCard(
     title: String,
-    subtitle: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    badge: String,
+    badgeColor: Color,
+    icon: ImageVector,
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
     Card(
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)),
+        modifier = modifier.clickable(onClick = onClick)
+    ) {
+        Row(
+            modifier = Modifier.padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(badgeColor.copy(alpha = 0.12f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = badgeColor,
+                    modifier = Modifier.size(19.dp)
+                )
+            }
+            Spacer(modifier = Modifier.width(10.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = badge,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = badgeColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun QuickPortalCard(
+    title: String,
+    subtitle: String,
+    icon: ImageVector,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Card(
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)),
         modifier = modifier.clickable(onClick = onClick)
     ) {
         Column(
@@ -769,8 +1083,10 @@ private fun SectionHeaderRow(
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onBackground
         )
-        TextButton(onClick = onAction) {
-            Text(actionLabel)
+        if (actionLabel.isNotBlank()) {
+            TextButton(onClick = onAction) {
+                Text(actionLabel)
+            }
         }
     }
 }
@@ -779,7 +1095,7 @@ private fun SectionHeaderRow(
 private fun EmptySectionCard(title: String, subtitle: String) {
     Surface(
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(14.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(

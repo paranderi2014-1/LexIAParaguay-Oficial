@@ -66,6 +66,62 @@ service cloud.firestore {
              (!('targetUrl' in data) || (data.targetUrl is string && data.targetUrl.size() <= 500));
     }
 
+    function isValidCaseRecord(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.caseNumber is string && data.caseNumber.size() >= 1 && data.caseNumber.size() <= 80 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 240 &&
+             data.court is string && data.court.size() >= 1 && data.court.size() <= 160 &&
+             data.secretary is string && data.secretary.size() <= 120 &&
+             data.judge is string && data.judge.size() <= 120 &&
+             data.clientName is string && data.clientName.size() >= 1 && data.clientName.size() <= 160 &&
+             data.counterpartyName is string && data.counterpartyName.size() <= 160 &&
+             data.legalField is string && data.legalField.size() >= 1 && data.legalField.size() <= 60 &&
+             data.status is string && data.status.size() >= 1 && data.status.size() <= 60 &&
+             data.encrypted is bool &&
+             data.encryptionHash is string && data.encryptionHash.size() <= 128 &&
+             data.notes is string && data.notes.size() <= 4000 &&
+             data.documentsCount is int && data.documentsCount >= 0 && data.documentsCount <= 10000 &&
+             data.lastUpdatedMillis is int && data.lastUpdatedMillis >= 0;
+    }
+
+    function isValidDeadlineRecord(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.caseId is string && data.caseId.size() >= 1 && data.caseId.size() <= 128 &&
+             data.caseTitle is string && data.caseTitle.size() >= 1 && data.caseTitle.size() <= 240 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+             data.description is string && data.description.size() <= 2000 &&
+             data.dueDateMillis is int && data.dueDateMillis >= 0 &&
+             data.businessDaysRemaining is int && data.businessDaysRemaining >= 0 && data.businessDaysRemaining <= 3650 &&
+             data.fatal is bool &&
+             data.completed is bool &&
+             data.reminderHour is int && data.reminderHour >= 0 && data.reminderHour <= 23;
+    }
+
+    function isValidBacnFavorite(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+             data.url is string && data.url.size() >= 8 && data.url.size() <= 500 &&
+             data.url.matches('^https?://.*') &&
+             data.lawCodeOrArticle is string && data.lawCodeOrArticle.size() <= 80 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 60;
+    }
+
+    function isValidUserAccountProfile(data, targetUid) {
+      return data.userId is string && data.userId == targetUid &&
+             data.email is string && data.email.size() <= 200 &&
+             data.displayName is string && data.displayName.size() <= 160 &&
+             data.role is string && (data.role == 'ADMIN' || data.role == 'ABOGADO' || data.role == 'CIUDADANO') &&
+             data.active is bool;
+    }
+
+    function isValidAppGlobalConfig(data) {
+      return data.welcomeHeadline is string && data.welcomeHeadline.size() >= 1 && data.welcomeHeadline.size() <= 240 &&
+             data.bacnBaseUrl is string && data.bacnBaseUrl.size() >= 8 && data.bacnBaseUrl.size() <= 500 &&
+             data.supportEmail is string && data.supportEmail.size() <= 160 &&
+             data.maintenanceNotice is string && data.maintenanceNotice.size() <= 500 &&
+             data.updatedByEmail is string && data.updatedByEmail == request.auth.token.email;
+    }
+
     // --- User-Scoped Collections ---
     match /users/{userId}/conversations/{conversationId} {
       allow get: if isOwner(userId) && isValidId(conversationId);
@@ -135,6 +191,169 @@ service cloud.firestore {
                        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'content', 'category', 'sourceReference', 'updatedAt']);
 
       allow delete: if isOwner(userId) && isValidId(noteId);
+    }
+
+    match /users/{userId}/cases/{caseId} {
+      allow get: if isOwner(userId) && isValidId(caseId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(caseId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'caseNumber', 'title', 'court', 'secretary', 'judge',
+                         'clientName', 'counterpartyName', 'legalField', 'status',
+                         'encrypted', 'encryptionHash', 'notes', 'documentsCount',
+                         'lastUpdatedMillis', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'caseNumber', 'title', 'court', 'secretary', 'judge',
+                         'clientName', 'counterpartyName', 'legalField', 'status',
+                         'encrypted', 'encryptionHash', 'notes', 'documentsCount',
+                         'lastUpdatedMillis', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       isValidCaseRecord(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(caseId) &&
+                       isValidCaseRecord(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'caseNumber', 'title', 'court', 'secretary', 'judge',
+                         'clientName', 'counterpartyName', 'legalField', 'status',
+                         'notes', 'documentsCount', 'lastUpdatedMillis', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(caseId);
+    }
+
+    match /users/{userId}/deadlines/{deadlineId} {
+      allow get: if isOwner(userId) && isValidId(deadlineId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(deadlineId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'caseId', 'caseTitle', 'title', 'description',
+                         'dueDateMillis', 'businessDaysRemaining', 'fatal', 'completed',
+                         'reminderHour', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'caseId', 'caseTitle', 'title', 'description',
+                         'dueDateMillis', 'businessDaysRemaining', 'fatal', 'completed',
+                         'reminderHour', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       isValidDeadlineRecord(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(deadlineId) &&
+                       isValidDeadlineRecord(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'caseTitle', 'title', 'description', 'dueDateMillis',
+                         'businessDaysRemaining', 'fatal', 'completed', 'reminderHour', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(deadlineId);
+    }
+
+    match /users/{userId}/settings/{settingId} {
+      allow get: if isOwner(userId) && settingId == 'workspace';
+
+      allow create: if isOwner(userId) &&
+                       settingId == 'workspace' &&
+                       incoming().keys().hasAll(['userId', 'demoSeeded', 'createdAt']) &&
+                       incoming().keys().hasOnly(['userId', 'demoSeeded', 'createdAt']) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().demoSeeded is bool &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time;
+    }
+
+    match /users/{userId}/bacnFavorites/{favoriteId} {
+      allow get: if isOwner(userId) && isValidId(favoriteId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(favoriteId) &&
+                       incoming().keys().hasAll(['userId', 'title', 'url', 'lawCodeOrArticle', 'category', 'createdAt']) &&
+                       incoming().keys().hasOnly(['userId', 'title', 'url', 'lawCodeOrArticle', 'category', 'createdAt']) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       isValidBacnFavorite(incoming());
+
+      allow update: if false;
+
+      allow delete: if isOwner(userId) && isValidId(favoriteId);
+    }
+
+    // --- User Accounts & Roles (Self-registration without privilege escalation + Admin management) ---
+    match /userAccounts/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+
+      allow create: if (isOwner(userId) || isAdmin()) &&
+                       incoming().keys().hasAll(['userId', 'email', 'displayName', 'role', 'active', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'email', 'displayName', 'role', 'active', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       isValidUserAccountProfile(incoming(), userId) &&
+                       (isAdmin() || (incoming().role != 'ADMIN' && incoming().active == true));
+
+      allow update: if (isAdmin() || isOwner(userId)) &&
+                       isValidUserAccountProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       (
+                         isAdmin()
+                           ? incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'active', 'updatedAt'])
+                           : (incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'updatedAt']) &&
+                              incoming().role == existing().role &&
+                              incoming().active == existing().active)
+                       );
+
+      allow delete: if isAdmin();
+    }
+
+    // --- Admin-Managed Global Configuration ---
+    match /appConfig/{configId} {
+      allow get: if (isSignedIn() || isAdmin()) && configId == 'general';
+      allow list: if false;
+
+      allow create: if isAdmin() &&
+                       configId == 'general' &&
+                       incoming().keys().hasAll(['welcomeHeadline', 'bacnBaseUrl', 'supportEmail', 'maintenanceNotice', 'updatedByEmail', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['welcomeHeadline', 'bacnBaseUrl', 'supportEmail', 'maintenanceNotice', 'updatedByEmail', 'updatedAt']) &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       isValidAppGlobalConfig(incoming());
+
+      allow update: if isAdmin() &&
+                       configId == 'general' &&
+                       incoming().keys().hasAll(['welcomeHeadline', 'bacnBaseUrl', 'supportEmail', 'maintenanceNotice', 'updatedByEmail', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['welcomeHeadline', 'bacnBaseUrl', 'supportEmail', 'maintenanceNotice', 'updatedByEmail', 'updatedAt']) &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       isValidAppGlobalConfig(incoming());
+
+      allow delete: if isAdmin();
     }
 
     // --- Admin-Managed Official Notices ---

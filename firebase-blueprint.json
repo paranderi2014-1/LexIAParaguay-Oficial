@@ -143,6 +143,114 @@
         }
       },
       "required": ["title", "body", "sourceLabel", "published", "createdByEmail", "createdAt", "updatedAt"]
+    },
+    "CaseRecord": {
+      "title": "CaseRecord",
+      "description": "Expediente judicial registrado por el usuario con sello SHA-256.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "caseNumber": { "type": "string" },
+        "title": { "type": "string" },
+        "court": { "type": "string" },
+        "secretary": { "type": "string" },
+        "judge": { "type": "string" },
+        "clientName": { "type": "string" },
+        "counterpartyName": { "type": "string" },
+        "legalField": { "type": "string" },
+        "status": { "type": "string" },
+        "encrypted": { "type": "boolean" },
+        "encryptionHash": { "type": "string" },
+        "notes": { "type": "string" },
+        "documentsCount": { "type": "integer" },
+        "lastUpdatedMillis": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "caseNumber", "title", "court", "secretary", "judge",
+        "clientName", "counterpartyName", "legalField", "status",
+        "encrypted", "encryptionHash", "notes", "documentsCount",
+        "lastUpdatedMillis", "createdAt", "updatedAt"
+      ]
+    },
+    "DeadlineRecord": {
+      "title": "DeadlineRecord",
+      "description": "Plazo procesal judicial conforme al Art. 145 CPC.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "caseId": { "type": "string" },
+        "caseTitle": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "dueDateMillis": { "type": "integer" },
+        "businessDaysRemaining": { "type": "integer" },
+        "fatal": { "type": "boolean" },
+        "completed": { "type": "boolean" },
+        "reminderHour": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "caseId", "caseTitle", "title", "description",
+        "dueDateMillis", "businessDaysRemaining", "fatal", "completed",
+        "reminderHour", "createdAt", "updatedAt"
+      ]
+    },
+    "WorkspaceSetting": {
+      "title": "WorkspaceSetting",
+      "description": "Marcador de inicialización única del espacio de trabajo del usuario.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "demoSeeded": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "demoSeeded", "createdAt"]
+    },
+    "BacnFavorite": {
+      "title": "BacnFavorite",
+      "description": "Enlace favorito a una ley o norma específica de la BACN guardado en el perfil del usuario.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "url": { "type": "string" },
+        "lawCodeOrArticle": { "type": "string" },
+        "category": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "url", "lawCodeOrArticle", "category", "createdAt"]
+    },
+    "UserAccountProfile": {
+      "title": "UserAccountProfile",
+      "description": "Perfil y rol de usuario registrado en LexIA Paraguay (ADMIN, ABOGADO, CIUDADANO).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "role": { "type": "string", "enum": ["ADMIN", "ABOGADO", "CIUDADANO"] },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "email", "displayName", "role", "active", "createdAt", "updatedAt"]
+    },
+    "AppGlobalConfig": {
+      "title": "AppGlobalConfig",
+      "description": "Configuración institucional y operativa global administrada por el Administrador.",
+      "type": "object",
+      "properties": {
+        "welcomeHeadline": { "type": "string" },
+        "bacnBaseUrl": { "type": "string" },
+        "supportEmail": { "type": "string" },
+        "maintenanceNotice": { "type": "string" },
+        "updatedByEmail": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["welcomeHeadline", "bacnBaseUrl", "supportEmail", "maintenanceNotice", "updatedByEmail", "updatedAt"]
     }
   },
   "firestore": {
@@ -157,6 +265,30 @@
     "/users/{userId}/legalNotes/{noteId}": {
       "schema": { "$ref": "#/entities/LegalNote" },
       "description": "Notas jurídicas y resúmenes guardados por el usuario."
+    },
+    "/users/{userId}/cases/{caseId}": {
+      "schema": { "$ref": "#/entities/CaseRecord" },
+      "description": "Expedientes judiciales del usuario."
+    },
+    "/users/{userId}/deadlines/{deadlineId}": {
+      "schema": { "$ref": "#/entities/DeadlineRecord" },
+      "description": "Plazos procesales y términos fatales del usuario."
+    },
+    "/users/{userId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/WorkspaceSetting" },
+      "description": "Configuración y estado de sembrado inicial del usuario."
+    },
+    "/users/{userId}/bacnFavorites/{favoriteId}": {
+      "schema": { "$ref": "#/entities/BacnFavorite" },
+      "description": "Enlaces favoritos a leyes de la BACN guardados en el perfil del usuario."
+    },
+    "/userAccounts/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccountProfile" },
+      "description": "Registro de usuarios y asignación de roles gestionada por el Administrador."
+    },
+    "/appConfig/{configId}": {
+      "schema": { "$ref": "#/entities/AppGlobalConfig" },
+      "description": "Configuración global de la aplicación administrada por el Administrador."
     },
     "/officialNotices/{noticeId}": {
       "schema": { "$ref": "#/entities/OfficialNotice" },

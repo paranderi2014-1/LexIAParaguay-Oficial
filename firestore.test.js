@@ -278,3 +278,233 @@ test("Verified Admin can manage officialNotices; spoofed email and standard user
   );
   await assertSucceeds(noticeRef.delete());
 });
+
+test("Owner can CRUD cases, deadlines, and create workspace setting; cross-user access denied", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const past = new Date(Date.now() - 5000);
+
+  const workspaceRef = aliceDb
+    .collection("users")
+    .doc(ALICE_UID)
+    .collection("settings")
+    .doc("workspace");
+
+  await assertSucceeds(
+    workspaceRef.set({
+      userId: ALICE_UID,
+      demoSeeded: true,
+      createdAt: past,
+    })
+  );
+
+  await assertFails(
+    aliceDb
+      .collection("users")
+      .doc(ALICE_UID)
+      .collection("settings")
+      .doc("other")
+      .set({
+        userId: ALICE_UID,
+        demoSeeded: true,
+        createdAt: past,
+      })
+  );
+
+  const caseRef = aliceDb
+    .collection("users")
+    .doc(ALICE_UID)
+    .collection("cases")
+    .doc("case_1");
+
+  await assertSucceeds(
+    caseRef.set({
+      userId: ALICE_UID,
+      caseNumber: "N° 142/2026",
+      title: "Gómez c/ Empresa s/ Cumplimiento",
+      court: "Juzgado Civil 3er Turno",
+      secretary: "Secretaría N° 5",
+      judge: "Dr. Vera",
+      clientName: "María Gómez",
+      counterpartyName: "Empresa S.A.",
+      legalField: "CIVIL_COMERCIAL",
+      status: "EN_TRAMITE",
+      encrypted: true,
+      encryptionHash: "abc123",
+      notes: "Traslado pendiente",
+      documentsCount: 2,
+      lastUpdatedMillis: Date.now(),
+      createdAt: past,
+      updatedAt: past,
+    })
+  );
+
+  await assertFails(
+    bobDb.collection("users").doc(ALICE_UID).collection("cases").get()
+  );
+
+  const deadlineRef = aliceDb
+    .collection("users")
+    .doc(ALICE_UID)
+    .collection("deadlines")
+    .doc("dl_1");
+
+  await assertSucceeds(
+    deadlineRef.set({
+      userId: ALICE_UID,
+      caseId: "case_1",
+      caseTitle: "N° 142/2026",
+      title: "Contestar traslado",
+      description: "Art. 145 CPC",
+      dueDateMillis: Date.now() + 86400000,
+      businessDaysRemaining: 2,
+      fatal: true,
+      completed: false,
+      reminderHour: 9,
+      createdAt: past,
+      updatedAt: past,
+    })
+  );
+
+  await assertSucceeds(
+    deadlineRef.update({
+      completed: true,
+      updatedAt: new Date(Date.now() - 1000),
+    })
+  );
+
+  await assertFails(
+    bobDb.collection("users").doc(ALICE_UID).collection("deadlines").get()
+  );
+
+  await assertSucceeds(deadlineRef.delete());
+  await assertSucceeds(caseRef.delete());
+});
+
+test("Owner can CRUD bacnFavorites; cross-user and invalid URLs denied", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const past = new Date(Date.now() - 3000);
+
+  const favRef = aliceDb
+    .collection("users")
+    .doc(ALICE_UID)
+    .collection("bacnFavorites")
+    .doc("fav_cpc");
+
+  await assertSucceeds(
+    favRef.set({
+      userId: ALICE_UID,
+      title: "Ley N° 1337/88 - Código Procesal Civil",
+      url: "https://www.bacn.gov.py/leyes-paraguayas",
+      lawCodeOrArticle: "Ley 1337/88",
+      category: "BACN",
+      createdAt: past,
+    })
+  );
+
+  await assertFails(
+    aliceDb
+      .collection("users")
+      .doc(ALICE_UID)
+      .collection("bacnFavorites")
+      .doc("fav_bad")
+      .set({
+        userId: ALICE_UID,
+        title: "Inválido",
+        url: "javascript:alert(1)",
+        lawCodeOrArticle: "Test",
+        category: "BACN",
+        createdAt: past,
+      })
+  );
+
+  await assertFails(
+    bobDb.collection("users").doc(ALICE_UID).collection("bacnFavorites").get()
+  );
+
+  await assertSucceeds(favRef.delete());
+});
+
+test("UserAccounts enforces role isolation and Admin manages roles and appConfig", async () => {
+  const aliceDb = testEnv
+    .authenticatedContext(ALICE_UID, { email: "alice@estudio.com.py", email_verified: true })
+    .firestore();
+  const adminDb = testEnv
+    .authenticatedContext(ADMIN_UID, { email: ADMIN_EMAIL, email_verified: true })
+    .firestore();
+  const past = new Date(Date.now() - 3000);
+
+  const aliceAccount = aliceDb.collection("userAccounts").doc(ALICE_UID);
+
+  // Non-admin cannot self-assign ADMIN role
+  await assertFails(
+    aliceAccount.set({
+      userId: ALICE_UID,
+      email: "alice@estudio.com.py",
+      displayName: "Alice",
+      role: "ADMIN",
+      active: true,
+      createdAt: past,
+      updatedAt: past,
+    })
+  );
+
+  // Non-admin can create own ABOGADO profile
+  await assertSucceeds(
+    aliceAccount.set({
+      userId: ALICE_UID,
+      email: "alice@estudio.com.py",
+      displayName: "Dra. Alice",
+      role: "ABOGADO",
+      active: true,
+      createdAt: past,
+      updatedAt: past,
+    })
+  );
+
+  // Non-admin cannot escalate role on update or list all accounts
+  await assertFails(
+    aliceAccount.update({
+      role: "ADMIN",
+      updatedAt: new Date(Date.now() - 1000),
+    })
+  );
+  await assertFails(aliceDb.collection("userAccounts").get());
+
+  // Admin can list accounts and update user role/status
+  await assertSucceeds(adminDb.collection("userAccounts").get());
+  await assertSucceeds(
+    adminDb.collection("userAccounts").doc(ALICE_UID).update({
+      role: "CIUDADANO",
+      active: false,
+      updatedAt: new Date(Date.now() - 1000),
+    })
+  );
+
+  // AppConfig: non-admin cannot write, Admin can create/update, signed-in can read
+  const cfgRef = adminDb.collection("appConfig").doc("general");
+  await assertFails(
+    aliceDb.collection("appConfig").doc("general").set({
+      welcomeHeadline: "Hack",
+      bacnBaseUrl: "https://www.bacn.gov.py/",
+      supportEmail: "soporte@lexiapy.com",
+      maintenanceNotice: "",
+      updatedByEmail: "alice@estudio.com.py",
+      updatedAt: past,
+    })
+  );
+  await assertSucceeds(
+    cfgRef.set({
+      welcomeHeadline: "Bienvenido a LexIA Paraguay",
+      bacnBaseUrl: "https://www.bacn.gov.py/leyes-paraguayas",
+      supportEmail: "soporte@lexiapy.com",
+      maintenanceNotice: "",
+      updatedByEmail: ADMIN_EMAIL,
+      updatedAt: past,
+    })
+  );
+  await assertSucceeds(aliceDb.collection("appConfig").doc("general").get());
+});
+
+

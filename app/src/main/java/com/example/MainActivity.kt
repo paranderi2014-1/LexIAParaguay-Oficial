@@ -4,12 +4,8 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Surface
-import androidx.compose.ui.Modifier
 import com.example.data.firebase.configureAppCheck
 import com.example.ui.screens.AppNavigation
-import com.example.ui.theme.LexIAParaguayTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -20,13 +16,9 @@ class MainActivity : ComponentActivity() {
 
         enableEdgeToEdge()
 
-        // STEP 2: Render Compose UI
+        // STEP 2: Render Compose UI (LexIAParaguayTheme with dark/light toggle lives in AppNavigation)
         setContent {
-            LexIAParaguayTheme {
-                Surface(modifier = Modifier.fillMaxSize()) {
-                    AppNavigation()
-                }
-            }
+            AppNavigation()
         }
     }
 }

@@ -51,8 +51,12 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Minimize
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.WifiOff
+import androidx.compose.material.icons.outlined.StarBorder
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
@@ -89,14 +93,21 @@ import com.example.ui.viewmodel.QuickAiState
 import org.json.JSONTokener
 
 private const val PAGE_TEXT_EXTRACTION_JS =
-    "(function(){ try { var t = document.body ? (document.body.innerText || '') : ''; return t.replace(/\\s+/g,' ').trim().slice(0,12000); } catch(e) { return ''; } })();"
+    "(function(){ try { var el = document.querySelector('article, main, .ley, .contenido, .content, #content') || document.body; var t = el ? (el.innerText || '') : ''; return t.replace(/\\s+/g,' ').trim().slice(0,12000); } catch(e) { return ''; } })();"
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 fun PortalWebViewBrowser(
     portal: PortalResource,
+    isMinimized: Boolean,
+    favoriteUrls: Set<String>,
     quickAiState: QuickAiState,
     onSwitchPortal: (PortalResource) -> Unit,
+    onToggleFavorite: (title: String, url: String, code: String, category: String) -> Unit,
+    onSnapshotUpdated: (url: String, title: String, extractedText: String) -> Unit,
+    onRegisterLiveExtractor: ((((url: String, title: String, text: String) -> Unit) -> Unit)?) -> Unit,
+    onSummarizeInChat: () -> Unit,
+    onMinimize: () -> Unit,
     onAskQuickAi: (question: String, pageTitle: String, pageUrl: String, pageContent: String?) -> Unit,
     onPromoteToChat: (question: String, currentUrl: String, pageContent: String?) -> Unit,
     onSaveQuickAnswerAsNote: (answer: String, url: String) -> Unit,
@@ -117,8 +128,44 @@ fun PortalWebViewBrowser(
     var isQuickBarExpanded by remember { mutableStateOf(true) }
     var quickQuery by remember { mutableStateOf("") }
 
+    val isCurrentUrlFavorite = remember(favoriteUrls, currentUrl) {
+        favoriteUrls.any { it.equals(currentUrl.trim(), ignoreCase = true) }
+    }
+
     val allPortals = remember {
         ParaguayanLegalCatalog.bacnPortals + ParaguayanLegalCatalog.csjPortals
+    }
+
+    var loadedRootUrl by remember { mutableStateOf(portal.url) }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            onRegisterLiveExtractor(null)
+            try {
+                webViewRef?.stopLoading()
+                webViewRef?.destroy()
+            } catch (_: Exception) {
+            }
+            webViewRef = null
+        }
+    }
+
+    DisposableEffect(webViewRef, currentUrl, currentTitle) {
+        onRegisterLiveExtractor { callback ->
+            val wv = webViewRef
+            if (wv == null) {
+                callback(currentUrl, currentTitle, lastExtractedContent.orEmpty())
+            } else {
+                wv.evaluateJavascript(PAGE_TEXT_EXTRACTION_JS) { rawJson ->
+                    val extracted = parseJsStringResult(rawJson).ifBlank { lastExtractedContent.orEmpty() }
+                    if (extracted.isNotBlank()) lastExtractedContent = extracted
+                    val liveUrl = wv.url ?: currentUrl
+                    val liveTitle = wv.title?.takeIf { it.isNotBlank() } ?: currentTitle
+                    callback(liveUrl, liveTitle, extracted)
+                }
+            }
+        }
+        onDispose { }
     }
 
     fun dispatchPageAnalysis(question: String) {
@@ -136,16 +183,19 @@ fun PortalWebViewBrowser(
             if (extracted.isNotBlank()) {
                 lastExtractedContent = extracted
             }
+            val liveUrl = wv.url ?: currentUrl
+            val liveTitle = wv.title?.takeIf { it.isNotBlank() } ?: currentTitle
+            onSnapshotUpdated(liveUrl, liveTitle, extracted.ifBlank { lastExtractedContent.orEmpty() })
             onAskQuickAi(
                 cleanQuestion,
-                wv.title?.takeIf { it.isNotBlank() } ?: currentTitle,
-                wv.url ?: currentUrl,
+                liveTitle,
+                liveUrl,
                 extracted.ifBlank { lastExtractedContent }
             )
         }
     }
 
-    BackHandler {
+    BackHandler(enabled = !isMinimized) {
         val wv = webViewRef
         if (wv != null && wv.canGoBack()) {
             wv.goBack()
@@ -156,10 +206,14 @@ fun PortalWebViewBrowser(
 
     Surface(
         color = MaterialTheme.colorScheme.background,
-        modifier = Modifier
-            .fillMaxSize()
-            .windowInsetsPadding(WindowInsets.safeDrawing)
-            .imePadding()
+        modifier = if (isMinimized) {
+            Modifier.size(0.dp)
+        } else {
+            Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .imePadding()
+        }
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             // Top Navigation & Portal Switcher Header
@@ -208,10 +262,40 @@ fun PortalWebViewBrowser(
                             }
                         }
                         IconButton(
+                            onClick = {
+                                onToggleFavorite(
+                                    currentTitle,
+                                    currentUrl,
+                                    portal.badge,
+                                    if (currentUrl.contains("bacn", ignoreCase = true)) "BACN" else "CSJ / PJ"
+                                )
+                            },
+                            modifier = Modifier
+                                .size(44.dp)
+                                .testTag("webview_favorite_button")
+                        ) {
+                            Icon(
+                                imageVector = if (isCurrentUrlFavorite) Icons.Filled.Star else Icons.Outlined.StarBorder,
+                                contentDescription = if (isCurrentUrlFavorite) "Quitar de favoritos" else "Guardar como favorito",
+                                tint = if (isCurrentUrlFavorite) androidx.compose.ui.graphics.Color(0xFFFBBF24) else MaterialTheme.colorScheme.onPrimary
+                            )
+                        }
+                        IconButton(
+                            onClick = onMinimize,
+                            modifier = Modifier
+                                .size(44.dp)
+                                .testTag("webview_minimize_button")
+                        ) {
+                            Icon(
+                                Icons.Filled.Minimize,
+                                contentDescription = "Minimizar WebView"
+                            )
+                        }
+                        IconButton(
                             onClick = { webViewRef?.goBack() },
                             enabled = canGoBack,
                             modifier = Modifier
-                                .size(44.dp)
+                                .size(40.dp)
                                 .testTag("webview_back_button")
                         ) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Atrás")
@@ -220,7 +304,7 @@ fun PortalWebViewBrowser(
                             onClick = { webViewRef?.goForward() },
                             enabled = canGoForward,
                             modifier = Modifier
-                                .size(44.dp)
+                                .size(40.dp)
                                 .testTag("webview_forward_button")
                         ) {
                             Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = "Adelante")
@@ -231,7 +315,7 @@ fun PortalWebViewBrowser(
                                 webViewRef?.reload()
                             },
                             modifier = Modifier
-                                .size(44.dp)
+                                .size(40.dp)
                                 .testTag("webview_reload_button")
                         ) {
                             Icon(Icons.Filled.Refresh, contentDescription = "Recargar")
@@ -244,7 +328,7 @@ fun PortalWebViewBrowser(
                                 }
                             },
                             modifier = Modifier
-                                .size(44.dp)
+                                .size(40.dp)
                                 .testTag("webview_external_button")
                         ) {
                             Icon(
@@ -341,12 +425,17 @@ fun PortalWebViewBrowser(
 
                                 override fun onPageFinished(view: WebView?, url: String?) {
                                     if (url != null) currentUrl = url
-                                    val pageTitle = view?.title
-                                    if (!pageTitle.isNullOrBlank()) {
-                                        currentTitle = pageTitle
-                                    }
+                                    val pageTitle = view?.title?.takeIf { it.isNotBlank() } ?: currentTitle
+                                    currentTitle = pageTitle
                                     canGoBack = view?.canGoBack() == true
                                     canGoForward = view?.canGoForward() == true
+                                    view?.evaluateJavascript(PAGE_TEXT_EXTRACTION_JS) { rawJson ->
+                                        val extracted = parseJsStringResult(rawJson)
+                                        if (extracted.isNotBlank()) {
+                                            lastExtractedContent = extracted
+                                        }
+                                        onSnapshotUpdated(url ?: currentUrl, pageTitle, extracted)
+                                    }
                                 }
 
                                 override fun onReceivedError(
@@ -372,11 +461,17 @@ fun PortalWebViewBrowser(
                                 }
                             }
                             loadUrl(portal.url)
+                            loadedRootUrl = portal.url
                             webViewRef = this
                         }
                     },
                     update = { view ->
                         webViewRef = view
+                        if (loadedRootUrl != portal.url) {
+                            loadedRootUrl = portal.url
+                            loadError = null
+                            view.loadUrl(portal.url)
+                        }
                     }
                 )
 
@@ -495,6 +590,25 @@ fun PortalWebViewBrowser(
                             LazyRow(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
+                                item(key = "chip_summarize_in_chat") {
+                                    AssistChip(
+                                        onClick = onSummarizeInChat,
+                                        label = { Text("Resumir en Chat IA", style = MaterialTheme.typography.labelSmall) },
+                                        leadingIcon = {
+                                            Icon(
+                                                imageVector = Icons.Filled.AutoAwesome,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(14.dp)
+                                            )
+                                        },
+                                        colors = AssistChipDefaults.assistChipColors(
+                                            containerColor = MaterialTheme.colorScheme.primary,
+                                            labelColor = MaterialTheme.colorScheme.onPrimary,
+                                            leadingIconContentColor = MaterialTheme.colorScheme.onPrimary
+                                        ),
+                                        modifier = Modifier.testTag("quick_chip_resumir_en_chat")
+                                    )
+                                }
                                 val quickActions = listOf(
                                     "Resumir página" to "Resume los puntos jurídicos más importantes de esta página actual.",
                                     "Explicar artículos" to "Explica en lenguaje claro las disposiciones o artículos visibles en esta página.",

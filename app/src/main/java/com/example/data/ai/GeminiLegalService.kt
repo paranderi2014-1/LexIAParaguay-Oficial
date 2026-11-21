@@ -1,6 +1,7 @@
 package com.example.data.ai
 
 import com.example.data.model.LegalMessage
+import com.example.data.model.UserProfile
 import com.google.firebase.Firebase
 import com.google.firebase.ai.ai
 import com.google.firebase.ai.type.Schema
@@ -77,6 +78,7 @@ class GeminiLegalService {
         historyMessages: List<LegalMessage>,
         userPrompt: String,
         topicTag: String = "General",
+        userProfile: UserProfile = UserProfile.ABOGADO,
         portalContextUrl: String? = null,
         pageExcerpt: String? = null
     ): Flow<String> {
@@ -100,7 +102,13 @@ class GeminiLegalService {
         }
 
         val chat = chatModel.startChat(history = sdkHistory)
+        val profileInstruction = if (userProfile == UserProfile.ABOGADO) {
+            "[Perfil activo: Perfil Abogado — utiliza redacción técnico-procesal paraguaya, cita artículos específicos y criterios jurisprudenciales aplicables]"
+        } else {
+            "[Perfil activo: Perfil Ciudadano — utiliza lenguaje claro y accesible para ciudadanos en Paraguay, explicando derechos y pasos prácticos sin tecnicismos innecesarios]"
+        }
         val enrichedPrompt = buildString {
+            append(profileInstruction).append('\n')
             if (topicTag.isNotBlank() && topicTag != "General") {
                 append("[Área jurídica de enfoque en Paraguay: $topicTag]\n")
             }
@@ -162,5 +170,57 @@ class GeminiLegalService {
             category = category.ifBlank { "Consulta IA" },
             summary = summary.ifBlank { rawContent.take(20000) }
         )
+    }
+
+    fun streamWebPageLegalSummary(
+        pageTitle: String,
+        pageUrl: String,
+        extractedLegalText: String,
+        userProfile: UserProfile = UserProfile.ABOGADO
+    ): Flow<String> {
+        val cleanText = extractedLegalText.trim().take(12000)
+        val profileLabel = if (userProfile == UserProfile.ABOGADO) {
+            "enfoque técnico-procesal para abogado litigante en Paraguay"
+        } else {
+            "lenguaje claro y práctico para ciudadano"
+        }
+        val prompt = if (cleanText.isNotBlank()) {
+            """
+            Extrae y resume automáticamente el texto legal relevante de la siguiente página web oficial consultada en el WebView ($pageTitle | $pageUrl), redactado con $profileLabel:
+
+            --- TEXTO EXTRAÍDO DEL WEBVIEW ---
+            $cleanText
+            --- FIN DEL TEXTO ---
+
+            Estructura obligatoria del resumen en español:
+            1. **Norma o Documento Identificado**: Número de ley, decreto, acordada o trámite visible.
+            2. **Puntos Jurídicos Relevantes**: Artículos, obligaciones, derechos o resoluciones clave.
+            3. **Plazos, Requisitos o Acciones Prácticas**: Consecuencias o pasos concretos en sede paraguaya.
+            Si el fragmento capturado es parcial o corresponde a un índice de navegación, indícalo con claridad y sintetiza lo efectivamente visible sin inventar artículos ausentes.
+            """.trimIndent()
+        } else {
+            """
+            El usuario tiene abierto el portal oficial "$pageTitle" ($pageUrl), pero la página aún no expuso texto seleccionable suficiente en el WebView.
+            Explica brevemente qué normativa o trámite oficial paraguayo suele consultarse en "$pageUrl" y qué pasos seguir para extraer un artículo específico allí.
+            """.trimIndent()
+        }
+        return chatModel.generateContentStream(prompt)
+            .map { chunk -> chunk.text.orEmpty() }
+    }
+
+    fun streamGuestInitialQuery(question: String): Flow<String> {
+        val cleanQuestion = question.trim().take(2000)
+        val prompt = """
+            Modo Ciudadano (Invitado) - Consulta Inicial Pública:
+            Responde en español sencillo, amigable y preciso según la legislación vigente de la República del Paraguay:
+            "$cleanQuestion"
+
+            Incluye:
+            - Explicación clara de tus derechos u opciones en 1 o 2 párrafos.
+            - Qué institución paraguaya atiende el trámite (ej. MTESS, SEDECO, Juzgado de Paz, Defensoría Pública, Comisaría) o qué documentos reunir.
+            - Breve recordatorio de que es una orientación informativa inicial.
+        """.trimIndent()
+        return quickPortalModel.generateContentStream(prompt)
+            .map { chunk -> chunk.text.orEmpty() }
     }
 }

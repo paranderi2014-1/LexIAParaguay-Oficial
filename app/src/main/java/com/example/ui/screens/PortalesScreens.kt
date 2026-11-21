@@ -40,8 +40,16 @@ import androidx.compose.ui.unit.dp
 import com.example.data.model.ParaguayanLegalCatalog
 import com.example.data.model.PortalResource
 
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.StarBorder
+import androidx.compose.material3.IconButton
+import androidx.compose.ui.graphics.Color
+
 @Composable
 fun NormativaScreen(
+    favoriteUrls: Set<String> = emptySet(),
+    onToggleFavorite: (title: String, url: String, code: String, category: String) -> Unit = { _, _, _, _ -> },
+    onOpenUrl: (url: String, title: String) -> Unit = { _, _ -> },
     onOpenPortal: (PortalResource) -> Unit,
     onAskInChat: (String, String) -> Unit
 ) {
@@ -57,7 +65,7 @@ fun NormativaScreen(
                     style = MaterialTheme.typography.headlineSmall
                 )
                 Text(
-                    text = "Biblioteca y Archivo Central del Congreso Nacional. Abre cualquier portal para leer leyes vigentes con la barra Consulta Rápida con IA.",
+                    text = "Biblioteca y Archivo Central del Congreso Nacional. Abre cualquier portal para leer leyes vigentes o guarda enlaces en Favoritos.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -65,11 +73,80 @@ fun NormativaScreen(
         }
 
         items(ParaguayanLegalCatalog.bacnPortals, key = { it.id }) { portal ->
+            val isFav = favoriteUrls.any { it.equals(portal.url, ignoreCase = true) }
             PortalCard(
                 portal = portal,
                 icon = Icons.Filled.MenuBook,
+                isFavorite = isFav,
+                onToggleFavorite = {
+                    onToggleFavorite(portal.title, portal.url, portal.badge, "BACN")
+                },
                 onClick = { onOpenPortal(portal) }
             )
+        }
+
+        item {
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = "Leyes BACN para guardar como favorito",
+                style = MaterialTheme.typography.titleMedium
+            )
+            Text(
+                text = "Toca la estrella para fijar una ley específica de la BACN en tu perfil y en Inicio.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+
+        items(ParaguayanLegalCatalog.bacnDirectLinks, key = { it.id }) { link ->
+            val isFav = favoriteUrls.any { it.equals(link.url, ignoreCase = true) }
+            Card(
+                shape = RoundedCornerShape(14.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onOpenUrl(link.url, link.title) }
+                    .testTag("bacn_direct_${link.id}")
+            ) {
+                Row(
+                    modifier = Modifier.padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Surface(
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                            shape = RoundedCornerShape(6.dp)
+                        ) {
+                            Text(
+                                text = link.lawCodeOrArticle,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(text = link.title, style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            text = link.description,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    IconButton(
+                        onClick = {
+                            onToggleFavorite(link.title, link.url, link.lawCodeOrArticle, link.category)
+                        },
+                        modifier = Modifier.testTag("fav_toggle_${link.id}")
+                    ) {
+                        Icon(
+                            imageVector = if (isFav) Icons.Filled.Star else Icons.Outlined.StarBorder,
+                            contentDescription = if (isFav) "Quitar de favoritos" else "Guardar como favorito",
+                            tint = if (isFav) Color(0xFFD97706) else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
         }
 
         item {
@@ -170,6 +247,8 @@ fun GestionJudicialScreen(
 private fun PortalCard(
     portal: PortalResource,
     icon: ImageVector,
+    isFavorite: Boolean? = null,
+    onToggleFavorite: (() -> Unit)? = null,
     onClick: () -> Unit
 ) {
     Card(
@@ -264,6 +343,15 @@ private fun PortalCard(
                 )
             }
             Spacer(modifier = Modifier.width(8.dp))
+            if (isFavorite != null && onToggleFavorite != null) {
+                IconButton(onClick = onToggleFavorite) {
+                    Icon(
+                        imageVector = if (isFavorite) Icons.Filled.Star else Icons.Outlined.StarBorder,
+                        contentDescription = if (isFavorite) "Quitar de favoritos" else "Guardar como favorito",
+                        tint = if (isFavorite) Color(0xFFD97706) else primaryContentColor
+                    )
+                }
+            }
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                 contentDescription = "Abrir ${portal.title}",

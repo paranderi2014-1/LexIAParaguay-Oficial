@@ -1,8 +1,10 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,6 +24,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -33,6 +36,7 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.BookmarkAdd
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.Gavel
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Refresh
@@ -46,9 +50,11 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -72,11 +78,18 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.data.model.LegalConversation
 import com.example.data.model.LegalMessage
 import com.example.data.model.ParaguayanLegalCatalog
 import com.example.data.model.UiState
+import com.example.data.model.UserProfile
+import com.example.data.model.WebViewSnapshot
+import androidx.compose.material.icons.filled.OpenInBrowser
+import androidx.compose.material.icons.filled.Summarize
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 
 private val PARAGUAYAN_LEGAL_SPECIALTIES = listOf(
     "General",
@@ -97,6 +110,7 @@ private val FOLLOW_UP_SUGGESTIONS = listOf(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChatLegalScreen(
+    userProfile: UserProfile,
     conversationsState: UiState<List<LegalConversation>>,
     activeConversationId: String?,
     messagesState: UiState<List<LegalMessage>>,
@@ -106,6 +120,7 @@ fun ChatLegalScreen(
     chatError: String?,
     canRetryLastMessage: Boolean,
     isStructuringNote: Boolean,
+    activeWebViewSnapshot: WebViewSnapshot?,
     onSelectTopicTag: (String) -> Unit,
     onSendMessage: (String) -> Unit,
     onRetryLastMessage: () -> Unit,
@@ -114,6 +129,8 @@ fun ChatLegalScreen(
     onDeleteConversation: (String) -> Unit,
     onSaveMessageAsNote: (content: String, sourceRef: String?) -> Unit,
     onOpenSourceUrl: (String, String) -> Unit,
+    onSummarizeWebViewPage: () -> Unit,
+    onRestoreMinimizedPortal: () -> Unit,
     onShowFeedback: (String) -> Unit
 ) {
     var inputText by remember { mutableStateOf("") }
@@ -122,6 +139,26 @@ fun ChatLegalScreen(
     val clipboardManager = LocalClipboardManager.current
 
     val messages = (messagesState as? UiState.Success)?.data ?: emptyList()
+
+    val quickQuestions = remember(userProfile) {
+        if (userProfile == UserProfile.ABOGADO) {
+            listOf(
+                "Cómputo de plazo para contestar demanda ordinaria (Art. 145 y 396 CPC)",
+                "Indemnización Art. 91 Código del Trabajo",
+                "Redactar escrito con excepción de prescripción",
+                "Caducidad y perención de instancia Art. 172 CPC",
+                "Criterio de la Sala Civil CSJ sobre daño moral"
+            )
+        } else {
+            listOf(
+                "¿Cuánto me corresponde si me despidieron sin justa causa?",
+                "¿Cómo solicitar la cuota de alimentos para mi hijo?",
+                "¿Qué plazos tengo para apelar una sentencia?",
+                "¿Cómo calcular el aguinaldo proporcional?",
+                "Guía de trámites judiciales para ciudadanos"
+            )
+        }
+    }
 
     LaunchedEffect(messages.size, streamingReply) {
         val totalItems = messages.size + (if (streamingReply != null) 1 else 0)
@@ -133,9 +170,9 @@ fun ChatLegalScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
             .imePadding()
     ) {
-        // Top Header + Specialty Selector inside Chat tab
         Surface(
             color = MaterialTheme.colorScheme.surface,
             tonalElevation = 2.dp,
@@ -145,7 +182,7 @@ fun ChatLegalScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -163,9 +200,9 @@ fun ChatLegalScreen(
                         )
                         val turnCount = messages.size
                         val subtitleText = if (turnCount > 0) {
-                            "$turnCount mensajes • $selectedTopicTag • Gemini Legal PY"
+                            "$turnCount mensajes • $selectedTopicTag • ${userProfile.shortLabel}"
                         } else {
-                            "Especialidad: $selectedTopicTag • Gemini Legal PY"
+                            "Especialidad: $selectedTopicTag • ${userProfile.label}"
                         }
                         Text(
                             text = subtitleText,
@@ -203,7 +240,7 @@ fun ChatLegalScreen(
 
                 // Legal Specialty Chips
                 LazyRow(
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 2.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     items(PARAGUAYAN_LEGAL_SPECIALTIES) { specialty ->
@@ -218,17 +255,138 @@ fun ChatLegalScreen(
                                 )
                             },
                             colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer
+                                selectedContainerColor = MaterialTheme.colorScheme.primary,
+                                selectedLabelColor = MaterialTheme.colorScheme.onPrimary
                             ),
                             modifier = Modifier.testTag("chat_specialty_${specialty.lowercase().replace(" ", "_")}")
                         )
                     }
                 }
+
+                // Quick Profile Questions Row (LexiaPy style)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        .padding(horizontal = 14.dp, vertical = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    quickQuestions.forEach { question ->
+                        FilterChip(
+                            selected = false,
+                            onClick = { onSendMessage(question) },
+                            label = {
+                                Text(
+                                    text = question,
+                                    fontSize = 11.sp,
+                                    maxLines = 1
+                                )
+                            },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Filled.AutoAwesome,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(14.dp),
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        )
+                    }
+                }
+
+                // Live WebView Extraction & Auto-Summary Action Strip
+                Surface(
+                    color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 4.dp)
+                        .padding(bottom = 6.dp)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Summarize,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = if (activeWebViewSnapshot != null) {
+                                    "WebView activo: ${activeWebViewSnapshot.title}"
+                                } else {
+                                    "Extraer texto legal desde WebView"
+                                },
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = activeWebViewSnapshot?.url ?: "Abre BACN o CSJ para resumir automáticamente una ley",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        if (activeWebViewSnapshot != null) {
+                            IconButton(
+                                onClick = onRestoreMinimizedPortal,
+                                modifier = Modifier.size(36.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.OpenInBrowser,
+                                    contentDescription = "Volver al WebView",
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
+                        Button(
+                            onClick = onSummarizeWebViewPage,
+                            enabled = !isSendingMessage,
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier
+                                .heightIn(min = 36.dp)
+                                .testTag("chat_summarize_webview_button")
+                        ) {
+                            Text(
+                                text = if (activeWebViewSnapshot != null) "Resumir página" else "Abrir BACN",
+                                style = MaterialTheme.typography.labelSmall
+                            )
+                        }
+                    }
+                }
             }
         }
 
-        // Scrollable Multi-Turn Thread
+        AnimatedVisibility(visible = isSendingMessage) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 4.dp)
+            ) {
+                LinearProgressIndicator(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    text = "Consultando normativa paraguaya vigente y jurisprudencia...",
+                    fontSize = 11.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 4.dp)
+                )
+            }
+        }
+
         Box(modifier = Modifier.weight(1f)) {
             when (messagesState) {
                 is UiState.Loading -> {
@@ -252,16 +410,17 @@ fun ChatLegalScreen(
                 is UiState.Success -> {
                     if (messages.isEmpty() && streamingReply == null) {
                         EmptyChatWelcome(
+                            userProfile = userProfile,
                             selectedSpecialty = selectedTopicTag,
-                            onSelectStarter = { starter ->
-                                onSendMessage(starter)
-                            }
+                            savedConversations = (conversationsState as? UiState.Success)?.data.orEmpty().take(3),
+                            onResumeConversation = onSelectConversation,
+                            onSelectStarter = { starter -> onSendMessage(starter) }
                         )
                     } else {
                         LazyColumn(
                             state = listState,
                             modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             items(messages, key = { "msg_${it.id}" }) { msg ->
@@ -339,16 +498,15 @@ fun ChatLegalScreen(
             }
         }
 
-        // Legal Disclaimer + Input Row
         Surface(
             color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 4.dp,
+            tonalElevation = 6.dp,
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Row(
@@ -361,11 +519,12 @@ fun ChatLegalScreen(
                         onValueChange = { inputText = it },
                         placeholder = {
                             Text(
-                                if (messages.isEmpty()) {
-                                    "Escribe tu consulta sobre leyes o trámites en Paraguay..."
+                                text = if (userProfile == UserProfile.ABOGADO) {
+                                    "Consulta técnica (ej: Art. 396 CPC, prescripción, excepciones)..."
                                 } else {
-                                    "Continúa la consulta en este hilo..."
-                                }
+                                    "Escribe tu consulta legal en lenguaje sencillo..."
+                                },
+                                fontSize = 13.sp
                             )
                         },
                         maxLines = 4,
@@ -378,7 +537,11 @@ fun ChatLegalScreen(
                                 }
                             }
                         ),
-                        shape = RoundedCornerShape(18.dp),
+                        shape = RoundedCornerShape(20.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = MaterialTheme.colorScheme.primary,
+                            unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
+                        ),
                         modifier = Modifier
                             .weight(1f)
                             .testTag("chat_message_input")
@@ -390,7 +553,7 @@ fun ChatLegalScreen(
                         } else {
                             MaterialTheme.colorScheme.surfaceVariant
                         },
-                        modifier = Modifier.size(50.dp)
+                        modifier = Modifier.size(48.dp)
                     ) {
                         IconButton(
                             onClick = {
@@ -476,8 +639,8 @@ private fun FollowUpSuggestionsRow(
                         )
                     },
                     colors = AssistChipDefaults.assistChipColors(
-                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                        labelColor = MaterialTheme.colorScheme.onSecondaryContainer
+                        containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
+                        labelColor = MaterialTheme.colorScheme.onPrimaryContainer
                     ),
                     modifier = Modifier.testTag("followup_chip_${label.lowercase().replace(" ", "_")}")
                 )
@@ -488,12 +651,15 @@ private fun FollowUpSuggestionsRow(
 
 @Composable
 private fun EmptyChatWelcome(
+    userProfile: UserProfile,
     selectedSpecialty: String,
+    savedConversations: List<LegalConversation>,
+    onResumeConversation: (String) -> Unit,
     onSelectStarter: (String) -> Unit
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(20.dp),
+        contentPadding = PaddingValues(18.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
@@ -505,13 +671,13 @@ private fun EmptyChatWelcome(
                     modifier = Modifier
                         .size(56.dp)
                         .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.secondaryContainer),
+                        .background(MaterialTheme.colorScheme.primary),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = Icons.Filled.AutoAwesome,
+                        imageVector = Icons.Filled.Gavel,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
+                        tint = MaterialTheme.colorScheme.onPrimary,
                         modifier = Modifier.size(28.dp)
                     )
                 }
@@ -522,17 +688,68 @@ private fun EmptyChatWelcome(
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    text = "Enfoque activo: $selectedSpecialty. Mantén múltiples turnos de consulta sobre la Constitución Nacional, Códigos paraguayos, leyes del BACN y Acordadas de la CSJ.",
+                    text = "Modo activo: ${userProfile.label} • Enfoque: $selectedSpecialty. Mantén múltiples turnos fundamentados en la Constitución, Códigos del Paraguay, BACN y fallos de la CSJ.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
+        if (savedConversations.isNotEmpty()) {
+            item {
+                Text(
+                    text = "Retomar conversaciones anteriores",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+            items(savedConversations, key = { "resume_${it.id}" }) { conv ->
+                Card(
+                    shape = RoundedCornerShape(14.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+                    ),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onResumeConversation(conv.id) }
+                        .testTag("resume_conv_${conv.id}")
+                ) {
+                    Row(
+                        modifier = Modifier.padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.History,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = conv.title,
+                                style = MaterialTheme.typography.titleSmall,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = "${conv.topicTag} • ${conv.lastMessagePreview}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+            }
+        }
         items(ParaguayanLegalCatalog.promptTemplates) { template ->
             Card(
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(14.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)),
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable { onSelectStarter(template.prompt) }
@@ -573,32 +790,55 @@ private fun ChatMessageBubble(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = if (isUser) Arrangement.End else Arrangement.Start
     ) {
-        Surface(
-            color = if (isUser) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
-            contentColor = if (isUser) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-            shape = RoundedCornerShape(
-                topStart = 18.dp,
-                topEnd = 18.dp,
-                bottomStart = if (isUser) 18.dp else 4.dp,
-                bottomEnd = if (isUser) 4.dp else 18.dp
+        if (!isUser) {
+            Box(
+                modifier = Modifier
+                    .size(32.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primary),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Gavel,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+            Spacer(modifier = Modifier.width(8.dp))
+        }
+
+        Card(
+            colors = CardDefaults.cardColors(
+                containerColor = if (isUser) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.surfaceVariant
+                }
             ),
-            border = if (isUser) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)),
-            tonalElevation = if (isUser) 0.dp else 1.dp,
+            shape = RoundedCornerShape(
+                topStart = 16.dp,
+                topEnd = 16.dp,
+                bottomStart = if (isUser) 16.dp else 4.dp,
+                bottomEnd = if (isUser) 4.dp else 16.dp
+            ),
+            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
             modifier = Modifier.widthIn(max = 520.dp)
         ) {
-            Column(modifier = Modifier.padding(14.dp)) {
+            Column(modifier = Modifier.padding(12.dp)) {
                 if (!isUser) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
                             imageVector = Icons.Filled.AutoAwesome,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.secondary,
+                            tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(15.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = "LexIA Paraguay",
                             style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary
                         )
                     }
@@ -607,7 +847,13 @@ private fun ChatMessageBubble(
 
                 Text(
                     text = formattedText,
-                    style = MaterialTheme.typography.bodyLarge
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp,
+                    color = if (isUser) {
+                        MaterialTheme.colorScheme.onPrimary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    }
                 )
 
                 val ctxUrl = message.portalContextUrl
@@ -617,7 +863,7 @@ private fun ChatMessageBubble(
                         color = if (isUser) {
                             MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.14f)
                         } else {
-                            MaterialTheme.colorScheme.surfaceVariant
+                            MaterialTheme.colorScheme.surface
                         },
                         shape = RoundedCornerShape(10.dp),
                         modifier = Modifier.clickable { onOpenContextUrl(ctxUrl) }
@@ -693,18 +939,33 @@ private fun StreamingBubble(text: String) {
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.Start
     ) {
-        Surface(
-            color = MaterialTheme.colorScheme.surface,
-            shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomEnd = 18.dp, bottomStart = 4.dp),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.7f)),
+        Box(
+            modifier = Modifier
+                .size(32.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primary),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Default.Gavel,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onPrimary,
+                modifier = Modifier.size(18.dp)
+            )
+        }
+        Spacer(modifier = Modifier.width(8.dp))
+        Card(
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+            shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomEnd = 16.dp, bottomStart = 4.dp),
+            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
             modifier = Modifier.widthIn(max = 520.dp)
         ) {
-            Column(modifier = Modifier.padding(14.dp)) {
+            Column(modifier = Modifier.padding(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(14.dp),
                         strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.secondary
+                        color = MaterialTheme.colorScheme.primary
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
@@ -717,7 +978,9 @@ private fun StreamingBubble(text: String) {
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         text = formatLegalMarkdown(text),
-                        style = MaterialTheme.typography.bodyLarge
+                        fontSize = 14.sp,
+                        lineHeight = 20.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -784,7 +1047,7 @@ private fun ConversationHistorySheetContent(
                             val isSelected = conv.id == activeConversationId
                             Surface(
                                 color = if (isSelected) {
-                                    MaterialTheme.colorScheme.secondaryContainer
+                                    MaterialTheme.colorScheme.primaryContainer
                                 } else {
                                     MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
                                 },

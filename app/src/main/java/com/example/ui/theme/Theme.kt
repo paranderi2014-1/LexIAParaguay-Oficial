@@ -11,56 +11,58 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
 private val LightColorScheme = lightColorScheme(
-    primary = JudicialNavy,
-    onPrimary = Color.White,
-    primaryContainer = JudicialNavyContainer,
-    onPrimaryContainer = Color.White,
-    secondary = AntiqueGold,
-    onSecondary = JudicialNavyDark,
-    secondaryContainer = AntiqueGoldContainer,
-    onSecondaryContainer = JudicialNavyDark,
-    tertiary = AntiqueGold,
-    onTertiary = JudicialNavyDark,
-    background = ParchmentBackground,
-    onBackground = SlateInk,
-    surface = CrispSurface,
-    onSurface = SlateInk,
-    surfaceVariant = WarmSurfaceVariant,
-    onSurfaceVariant = SlateMuted,
-    outline = SubtleOutline,
-    error = CrimsonAlert,
-    onError = Color.White,
-    errorContainer = CrimsonAlertLight,
-    onErrorContainer = CrimsonAlert
+    primary = NavyPrimary,
+    onPrimary = PureWhite,
+    primaryContainer = ChromeSilverLight,
+    onPrimaryContainer = NavyPrimary,
+    secondary = NavySecondary,
+    onSecondary = PureWhite,
+    secondaryContainer = ChromeSilver,
+    onSecondaryContainer = NavyPrimary,
+    tertiary = ChromeAccent,
+    onTertiary = PureWhite,
+    background = LightScaffoldBackground,
+    onBackground = NavyPrimary,
+    surface = PureWhite,
+    onSurface = NavyPrimary,
+    surfaceVariant = LightSurfaceVariant,
+    onSurfaceVariant = NavySecondary,
+    outline = ChromeAccent,
+    error = StatusUrgent,
+    onError = PureWhite,
+    errorContainer = AlertRedBg,
+    onErrorContainer = AlertRedDeep
 )
 
 private val DarkColorScheme = darkColorScheme(
-    primary = AntiqueGoldBright,
-    onPrimary = JudicialNavyDark,
-    primaryContainer = JudicialNavyContainer,
-    onPrimaryContainer = AntiqueGoldBright,
-    secondary = AntiqueGold,
-    onSecondary = JudicialNavyDark,
-    secondaryContainer = DarkSurfaceVariant,
-    onSecondaryContainer = AntiqueGoldBright,
-    tertiary = AntiqueGoldBright,
-    onTertiary = JudicialNavyDark,
-    background = DarkBackground,
-    onBackground = DarkOnSurface,
-    surface = DarkSurface,
-    onSurface = DarkOnSurface,
-    surfaceVariant = DarkSurfaceVariant,
-    onSurfaceVariant = DarkOnSurfaceMuted,
-    outline = DarkOutline,
+    primary = ChromeSilverBright,
+    onPrimary = NavyPrimary,
+    primaryContainer = NavyDarkSurfaceVariant,
+    onPrimaryContainer = ChromeSilverBright,
+    secondary = ChromeBlueAccent,
+    onSecondary = NavyDarkBackground,
+    secondaryContainer = NavySecondary,
+    onSecondaryContainer = PureWhite,
+    tertiary = ChromeAccent,
+    onTertiary = PureWhite,
+    background = NavyDarkBackground,
+    onBackground = ChromeSilverBright,
+    surface = NavyDarkSurface,
+    onSurface = ChromeSilverBright,
+    surfaceVariant = NavyDarkSurfaceVariant,
+    onSurfaceVariant = ChromeSilver,
+    outline = ChromeAccent,
     error = Color(0xFFFCA5A5),
-    onError = Color(0xFF450A0A)
+    onError = Color(0xFF450A0A),
+    errorContainer = Color(0xFF450A0A),
+    onErrorContainer = Color(0xFFFEE2E2)
 )
 
-private val LexIAShapes = Shapes(
+private val LexiaPyShapes = Shapes(
     small = RoundedCornerShape(10.dp),
-    medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(22.dp),
-    extraLarge = RoundedCornerShape(28.dp)
+    medium = RoundedCornerShape(14.dp),
+    large = RoundedCornerShape(20.dp),
+    extraLarge = RoundedCornerShape(24.dp)
 )
 
 @Composable
@@ -73,7 +75,7 @@ fun LexIAParaguayTheme(
     MaterialTheme(
         colorScheme = colorScheme,
         typography = LexIATypography,
-        shapes = LexIAShapes,
+        shapes = LexiaPyShapes,
         content = content
     )
 }
