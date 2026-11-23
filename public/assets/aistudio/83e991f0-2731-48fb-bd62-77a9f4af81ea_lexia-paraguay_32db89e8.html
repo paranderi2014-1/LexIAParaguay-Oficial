@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LexIAParaguay — Bufete de derecho corporativo · Asunción</title>
+<meta name="description" content="Bufete de abogados corporativos en Asunción: sociedades y fusiones, cumplimiento normativo, propiedad intelectual y litigio corporativo.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%231C1B19'/%3E%3Ctext x='16' y='23' font-family='Georgia, serif' font-size='18' fill='%23F2EDE3' text-anchor='middle'%3EL%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Archivo:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ivory:#F2EDE3;
+    --ivory-soft:#EAE2D3;
+    --paper:#FBF8F2;
+    --charcoal:#1C1B19;
+    --charcoal-2:#3A3733;
+    --muted:#6B6358;
+    --gold:#A9854F;
+    --line:#D9CFBC;
+    --serif:"Cormorant Garamond", Georgia, "Times New Roman", serif;
+    --sans:"Archivo", "Helvetica Neue", Arial, sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:var(--sans);
+    background:var(--ivory);
+    color:var(--charcoal);
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+  img{display:block;max-width:100%}
+  a{color:inherit;text-decoration:none}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 32px}
+
+  /* ===== Header ===== */
+  .site-header{
+    position:sticky;top:0;z-index:50;
+    background:rgba(242,237,227,.92);
+    backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line);
+  }
+  .header-inner{display:flex;align-items:center;justify-content:space-between;height:76px}
+  .wordmark{font-family:var(--serif);font-weight:700;font-size:1.55rem;letter-spacing:.01em}
+  .wordmark span{color:var(--gold)}
+  .main-nav{display:flex;gap:34px}
+  .main-nav a{font-size:.86rem;letter-spacing:.08em;text-transform:uppercase;color:var(--charcoal-2)}
+  .main-nav a:hover{color:var(--gold)}
+  .btn{
+    display:inline-block;font-size:.86rem;letter-spacing:.06em;
+    padding:13px 26px;border:1px solid var(--charcoal);
+    background:var(--charcoal);color:var(--ivory);cursor:pointer;
+    transition:background .25s ease,color .25s ease,border-color .25s ease;
+  }
+  .btn:hover{background:var(--gold);border-color:var(--gold)}
+  .btn.btn-ghost{background:transparent;color:var(--charcoal)}
+  .btn.btn-ghost:hover{background:var(--charcoal);color:var(--ivory)}
+  .menu-toggle{display:none;background:none;border:1px solid var(--line);padding:10px 12px;cursor:pointer}
+  .menu-toggle svg{display:block}
+
+  /* ===== Hero ===== */
+  .hero{padding:88px 0 72px}
+  .hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:64px;align-items:center}
+  .eyebrow{display:flex;align-items:center;gap:14px;font-size:.82rem;letter-spacing:.16em;text-transform:uppercase;color:var(--gold);margin-bottom:26px}
+  .eyebrow::before{content:"";width:38px;height:1px;background:var(--gold)}
+  .hero h1{font-family:var(--serif);font-weight:600;font-size:clamp(2.5rem,5vw,4.1rem);line-height:1.08;letter-spacing:-.01em;margin-bottom:26px}
+  .hero .lede{font-size:1.06rem;color:var(--charcoal-2);max-width:34em;margin-bottom:36px}
+  .hero-actions{display:flex;gap:18px;flex-wrap:wrap}
+  .hero-figure{position:relative}
+  .hero-figure img{width:100%;aspect-ratio:4/4.4;object-fit:cover;filter:sepia(.16) saturate(.92) contrast(1.03)}
+  .hero-figure::after{content:"";position:absolute;inset:14px -14px -14px 14px;border:1px solid var(--gold);opacity:.45;pointer-events:none}
+  .hero-stats{display:flex;gap:44px;margin-top:44px;border-top:1px solid var(--line);padding-top:26px}
+  .stat b{font-family:var(--serif);font-size:1.9rem;font-weight:600;display:block}
+  .stat small{font-size:.8rem;color:var(--muted)}
+
+  /* ===== Section base ===== */
+  section{padding:84px 0}
+  .section-grid{display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:center}
+  .section-head{margin-bottom:30px}
+  .section-label{font-size:.8rem;letter-spacing:.18em;text-transform:uppercase;color:var(--gold);margin-bottom:14px;display:block}
+  .section-title{font-family:var(--serif);font-weight:600;font-size:clamp(1.9rem,3.4vw,2.8rem);line-height:1.15}
+  .section-photo img{width:100%;aspect-ratio:4/3.4;object-fit:cover;filter:sepia(.15) saturate(.92) contrast(1.02)}
+
+  /* ===== Prácticas ===== */
+  .practicas{background:var(--paper)}
+  .practice-list{list-style:none;border-top:1px solid var(--line)}
+  .practice-list li{border-bottom:1px solid var(--line)}
+  .practice-list a{display:flex;align-items:center;gap:22px;padding:22px 6px}
+  .practice-list .num{font-family:var(--serif);font-size:1.2rem;color:var(--gold);width:34px}
+  .practice-list .name{font-family:var(--serif);font-size:1.35rem;font-weight:600;flex:1;min-width:0}
+  .practice-list .arrow{color:var(--muted);transition:transform .25s ease}
+  .practice-list a:hover .arrow{transform:translateX(6px);color:var(--gold)}
+
+  /* ===== Socios ===== */
+  .partner-cards{display:grid;gap:18px}
+  .partner-card{border:1px solid var(--line);background:var(--paper);padding:24px 26px}
+  .partner-card .role{font-family:var(--serif);font-size:1.3rem;font-weight:600;margin-bottom:6px}
+  .partner-card .scope{font-size:.9rem;color:var(--muted)}
+  .partner-card .line{width:34px;height:1px;background:var(--gold);margin-top:16px}
+
+  /* ===== Doctrina ===== */
+  .doctrina{background:var(--paper)}
+  .doctrina-head{display:flex;justify-content:space-between;align-items:flex-end;gap:30px;margin-bottom:40px;flex-wrap:wrap}
+  .article-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:28px}
+  .article-card{border:1px solid var(--line);background:var(--ivory);display:flex;flex-direction:column}
+  .article-card .thumb{aspect-ratio:16/9;object-fit:cover;width:100%;filter:sepia(.18) saturate(.9)}
+  .article-body{padding:24px 24px 28px;display:flex;flex-direction:column;gap:12px;flex:1}
+  .article-meta{font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;color:var(--gold)}
+  .article-card h3{font-family:var(--serif);font-size:1.45rem;font-weight:600;line-height:1.25}
+  .article-card p{font-size:.92rem;color:var(--charcoal-2);flex:1}
+  .article-link{font-size:.85rem;letter-spacing:.06em;border-bottom:1px solid var(--gold);padding-bottom:3px;align-self:flex-start}
+
+  /* ===== Clientes ===== */
+  .clientes .client-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border:1px solid var(--line)}
+  .client-cell{background:var(--ivory);padding:34px 28px;text-align:center}
+  .client-cell .cname{font-family:var(--serif);font-size:1.25rem;font-weight:600}
+  .client-cell .cseg{font-size:.78rem;color:var(--muted);margin-top:6px;letter-spacing:.08em;text-transform:uppercase}
+  .client-note{margin-top:22px;font-size:.8rem;color:var(--muted)}
+
+  /* ===== Contacto ===== */
+  .contacto{background:var(--charcoal);color:var(--ivory)}
+  .contacto .section-label{color:#C9A86E}
+  .contacto .section-title{color:var(--ivory)}
+  .contact-info{display:grid;gap:22px;margin:30px 0 38px}
+  .contact-line{display:flex;gap:16px;align-items:flex-start}
+  .contact-line svg{flex:none;margin-top:4px}
+  .contact-line b{display:block;font-weight:500}
+  .contact-line span{color:#C9C0B0;font-size:.92rem}
+  .contacto .btn{background:var(--ivory);color:var(--charcoal);border-color:var(--ivory)}
+  .contacto .btn:hover{background:#C9A86E;border-color:#C9A86E;color:var(--charcoal)}
+
+  /* ===== Footer ===== */
+  .site-footer{background:#141311;color:#B9B1A2;padding:64px 0 28px;font-size:.9rem}
+  .footer-grid{display:grid;grid-template-columns:1.4fr 1fr 1fr 1.2fr;gap:44px;padding-bottom:44px;border-bottom:1px solid #2E2B27}
+  .footer-grid h4{color:var(--ivory);font-family:var(--serif);font-size:1.15rem;margin-bottom:18px;font-weight:600}
+  .footer-grid ul{list-style:none;display:grid;gap:10px}
+  .footer-grid a:hover{color:#C9A86E}
+  .footer-bottom{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;padding-top:26px;font-size:.8rem;color:#8A8275}
+
+  /* ===== Reveal motion ===== */
+  .reveal{opacity:0;transform:translateY(16px);transition:opacity .7s ease,transform .7s ease}
+  .reveal.in{opacity:1;transform:none}
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    .reveal{opacity:1;transform:none;transition:none}
+  }
+
+  /* ===== Responsive ===== */
+  @media (max-width:960px){
+    .main-nav{
+      display:none;position:absolute;top:76px;left:0;right:0;
+      background:var(--paper);flex-direction:column;gap:0;border-bottom:1px solid var(--line);padding:12px 32px 20px;
+    }
+    .main-nav.open{display:flex}
+    .main-nav a{padding:12px 0;border-bottom:1px solid var(--line)}
+    .header-cta{display:none}
+    .menu-toggle{display:block}
+    .hero{padding:52px 0 44px}
+    .hero-grid,.section-grid{grid-template-columns:1fr;gap:38px}
+    .hero-figure{order:-1}
+    .article-grid{grid-template-columns:1fr}
+    .clientes .client-grid{grid-template-columns:1fr 1fr}
+    .footer-grid{grid-template-columns:1fr 1fr}
+    section{padding:56px 0}
+    .hero-stats{gap:26px;flex-wrap:wrap}
+  }
+  @media (max-width:560px){
+    .wrap{padding:0 20px}
+    .clientes .client-grid{grid-template-columns:1fr}
+    .footer-grid{grid-template-columns:1fr}
+    .hero-actions .btn{width:100%;text-align:center}
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== Header ===== -->
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="wordmark" href="#estudio">LexIA<span>Paraguay</span></a>
+    <nav class="main-nav" id="mainNav" aria-label="Navegación principal">
+      <a href="#estudio">Estudio</a>
+      <a href="#practicas">Prácticas</a>
+      <a href="#socios">Socios</a>
+      <a href="#doctrina">Doctrina</a>
+      <a href="#contacto">Contacto</a>
+    </nav>
+    <a class="btn header-cta" href="#contacto">Reunirse con un socio</a>
+    <button class="menu-toggle" id="menuToggle" aria-label="Abrir menú" aria-expanded="false" aria-controls="mainNav">
+      <svg width="20" height="14" viewBox="0 0 20 14" fill="none" stroke="#1C1B19" stroke-width="1.6"><line x1="0" y1="1" x2="20" y2="1"/><line x1="0" y1="7" x2="20" y2="7"/><line x1="0" y1="13" x2="20" y2="13"/></svg>
+    </button>
+  </div>
+</header>
+
+<!-- ===== Hero ===== -->
+<section class="hero" id="estudio">
+  <div class="wrap hero-grid">
+    <div class="reveal">
+      <p class="eyebrow">Bufete corporativo · Asunción</p>
+      <h1>Asesoría jurídica corporativa con precisión.</h1>
+      <p class="lede">Especialistas en derecho empresarial, fusiones y adquisiciones, cumplimiento normativo y litigio corporativo. Acompañamos a empresas locales e internacionales con criterio firme y discreción profesional.</p>
+      <div class="hero-actions">
+        <a class="btn" href="#contacto">Consultar ahora</a>
+        <a class="btn btn-ghost" href="#practicas">Ver áreas de práctica</a>
+      </div>
+      <div class="hero-stats">
+        <div class="stat"><b>30+</b><small>años de trayectoria combinada</small></div>
+        <div class="stat"><b>4</b><small>áreas de práctica principales</small></div>
+        <div class="stat"><b>120+</b><small>operaciones corporativas asesoradas</small></div>
+      </div>
+    </div>
+    <figure class="hero-figure reveal">
+      <img src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/VeyabISYKo3lYwx6ciulADpJgFe" alt="Fachada del edificio corporativo del bufete en Asunción" loading="eager">
+    </figure>
+  </div>
+</section>
+
+<!-- ===== Prácticas ===== -->
+<section class="practicas" id="practicas">
+  <div class="wrap section-grid">
+    <div class="reveal">
+      <div class="section-head">
+        <span class="section-label">Prácticas</span>
+        <h2 class="section-title">Áreas de práctica</h2>
+      </div>
+      <ul class="practice-list">
+        <li><a href="#contacto"><span class="num">01</span><span class="name">Sociedades y Fusiones</span><svg class="arrow" width="18" height="12" viewBox="0 0 18 12" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="0" y1="6" x2="16" y2="6"/><polyline points="12,1.5 16,6 12,10.5"/></svg></a></li>
+        <li><a href="#contacto"><span class="num">02</span><span class="name">Cumplimiento Normativo</span><svg class="arrow" width="18" height="12" viewBox="0 0 18 12" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="0" y1="6" x2="16" y2="6"/><polyline points="12,1.5 16,6 12,10.5"/></svg></a></li>
+        <li><a href="#contacto"><span class="num">03</span><span class="name">Propiedad Intelectual</span><svg class="arrow" width="18" height="12" viewBox="0 0 18 12" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="0" y1="6" x2="16" y2="6"/><polyline points="12,1.5 16,6 12,10.5"/></svg></a></li>
+        <li><a href="#contacto"><span class="num">04</span><span class="name">Litigio Corporativo</span><svg class="arrow" width="18" height="12" viewBox="0 0 18 12" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="0" y1="6" x2="16" y2="6"/><polyline points="12,1.5 16,6 12,10.5"/></svg></a></li>
+      </ul>
+    </div>
+    <figure class="section-photo reveal">
+      <img src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/MtDObZCp3o9AXXxEwZHlaSQ5gsf" alt="Biblioteca jurídica del bufete con estanterías de madera y libros de derecho" loading="lazy">
+    </figure>
+  </div>
+</section>
+
+<!-- ===== Socios ===== -->
+<section id="socios">
+  <div class="wrap section-grid">
+    <figure class="section-photo reveal">
+      <img src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/CYqYbyxFaoBPD3xK1sxldKTvg9c" alt="Sala de juntas del bufete con mesa de nogal y vista a la ciudad" loading="lazy">
+    </figure>
+    <div class="reveal">
+      <div class="section-head">
+        <span class="section-label">Socios</span>
+        <h2 class="section-title">Un equipo dirigido por socios</h2>
+      </div>
+      <div class="partner-cards">
+        <div class="partner-card">
+          <p class="role">Socio Director</p>
+          <p class="scope">Estrategia legal corporativa, gobernanza y relacionamiento institucional.</p>
+          <div class="line"></div>
+        </div>
+        <div class="partner-card">
+          <p class="role">Socia — Fusiones y Adquisiciones</p>
+          <p class="scope">Due diligence, estructuración de operaciones y negociación de contratos.</p>
+          <div class="line"></div>
+        </div>
+        <div class="partner-card">
+          <p class="role">Socio — Litigio Corporativo</p>
+          <p class="scope">Contencioso mercantil, arbitraje y solución de controversias comerciales.</p>
+          <div class="line"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== Doctrina / Noticias ===== -->
+<section class="doctrina" id="doctrina">
+  <div class="wrap">
+    <div class="doctrina-head reveal">
+      <div>
+        <span class="section-label">Doctrina</span>
+        <h2 class="section-title">Notas y doctrina</h2>
+      </div>
+      <a class="btn btn-ghost" href="#contacto">Todas las publicaciones</a>
+    </div>
+    <div class="article-grid">
+      <article class="article-card reveal">
+        <img class="thumb" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/MtDObZCp3o9AXXxEwZHlaSQ5gsf" alt="Estantería de la biblioteca jurídica" loading="lazy">
+        <div class="article-body">
+          <span class="article-meta">Sociedades · Noviembre 2026</span>
+          <h3>Reforma societaria: claves para el directorio en 2027</h3>
+          <p>Cómo los nuevos requisitos de gobierno corporativo afectan a las juntas directivas y qué ajustes preparar en los estatutos.</p>
+          <a class="article-link" href="#doctrina">Leer la nota</a>
+        </div>
+      </article>
+      <article class="article-card reveal">
+        <img class="thumb" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/CYqYbyxFaoBPD3xK1sxldKTvg9c" alt="Sala de juntas con vista a la ciudad" loading="lazy">
+        <div class="article-body">
+          <span class="article-meta">Cumplimiento · Octubre 2026</span>
+          <h3>Programas de cumplimiento para empresas importadoras</h3>
+          <p>Elementos mínimos de un programa anticorrupción, controles de terceros y registro de operaciones sensibles.</p>
+          <a class="article-link" href="#doctrina">Leer la nota</a>
+        </div>
+      </article>
+      <article class="article-card reveal">
+        <img class="thumb" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/TkqJbQfPfo67TgxAMKnlfGEngId" alt="Recepción del bufete con vista urbana" loading="lazy">
+        <div class="article-body">
+          <span class="article-meta">Fusiones · Septiembre 2026</span>
+          <h3>Cláusulas de indemnización en contratos de compraventa</h3>
+          <p>Negociación de warranties, límites de responsabilidad y mecanismos de retención en transacciones de M&amp;A.</p>
+          <a class="article-link" href="#doctrina">Leer la nota</a>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ===== Clientes ===== -->
+<section class="clientes" id="clientes">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="section-label">Clientes</span>
+      <h2 class="section-title">Sectores que confían en el estudio</h2>
+    </div>
+    <div class="client-grid reveal">
+      <div class="client-cell"><div class="cname">Agropecuaria del Sur</div><div class="cseg">Agroexportación</div></div>
+      <div class="client-cell"><div class="cname">Banco Meridional</div><div class="cseg">Servicios financieros</div></div>
+      <div class="client-cell"><div class="cname">Inmobiliaria Urbana</div><div class="cseg">Desarrollo inmobiliario</div></div>
+      <div class="client-cell"><div class="cname">Energía del Chaco</div><div class="cseg">Energía y utilities</div></div>
+      <div class="client-cell"><div class="cname">Logística Nacional</div><div class="cseg">Transporte y distribución</div></div>
+      <div class="client-cell"><div class="cname">Constructora Andina</div><div class="cseg">Construcción e infraestructura</div></div>
+    </div>
+    <p class="client-note">Nombres ilustrativos incluidos únicamente para la maqueta; deben reemplazarse por los clientes reales con autorización.</p>
+  </div>
+</section>
+
+<!-- ===== Contacto / Oficinas ===== -->
+<section class="contacto" id="contacto">
+  <div class="wrap section-grid">
+    <div class="reveal">
+      <span class="section-label">Oficinas</span>
+      <h2 class="section-title">Nuestras oficinas</h2>
+      <div class="contact-info">
+        <div class="contact-line">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#C9A86E" stroke-width="1.5"><path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/></svg>
+          <div><b>Oficina principal</b><span>Asunción, Paraguay</span></div>
+        </div>
+        <div class="contact-line">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#C9A86E" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>
+          <div><b>Horario de atención</b><span>Lunes a viernes, de 8:30 a 18:30</span></div>
+        </div>
+        <div class="contact-line">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#C9A86E" stroke-width="1.5"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5 12 13l8.5-6.5"/></svg>
+          <div><b>Contacto</b><span>Solicite una reunión con un socio; responderemos dentro de un día hábil.</span></div>
+        </div>
+      </div>
+      <a class="btn" href="#contacto">Solicitar una reunión</a>
+    </div>
+    <figure class="section-photo reveal">
+      <img src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/TkqJbQfPfo67TgxAMKnlfGEngId" alt="Recepción y lounge del bufete con vista a la ciudad" loading="lazy">
+    </figure>
+  </div>
+</section>
+
+<!-- ===== Footer ===== -->
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div>
+        <h4>LexIAParaguay</h4>
+        <p>Bufete de derecho corporativo con sede en Asunción. Asesoramos a empresas en operaciones, cumplimiento y contencioso, con discreción y enfoque de negocio.</p>
+      </div>
+      <div>
+        <h4>Prácticas</h4>
+        <ul>
+          <li><a href="#practicas">Sociedades y Fusiones</a></li>
+          <li><a href="#practicas">Cumplimiento Normativo</a></li>
+          <li><a href="#practicas">Propiedad Intelectual</a></li>
+          <li><a href="#practicas">Litigio Corporativo</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Estudio</h4>
+        <ul>
+          <li><a href="#estudio">El bufete</a></li>
+          <li><a href="#socios">Socios</a></li>
+          <li><a href="#doctrina">Doctrina</a></li>
+          <li><a href="#contacto">Contacto</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Oficina principal</h4>
+        <ul>
+          <li>Asunción, Paraguay</li>
+          <li>Lunes a viernes, 8:30–18:30</li>
+          <li><a href="#contacto">Solicitar una reunión</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 LexIAParaguay. Maqueta ilustrativa de diseño.</span>
+      <span>Los datos de contacto, clientes y artículos son de demostración y deben reemplazarse por información real.</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+  // Menú móvil
+  var toggle = document.getElementById('menuToggle');
+  var nav = document.getElementById('mainNav');
+  toggle.addEventListener('click', function(){
+    var open = nav.classList.toggle('open');
+    toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+  nav.addEventListener('click', function(e){
+    if(e.target.tagName === 'A'){ nav.classList.remove('open'); toggle.setAttribute('aria-expanded','false'); }
+  });
+
+  // Reveal al hacer scroll
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var items = document.querySelectorAll('.reveal');
+  if(reduce || !('IntersectionObserver' in window)){
+    items.forEach(function(el){ el.classList.add('in'); });
+  } else {
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if(en.isIntersecting){ en.target.classList.add('in'); io.unobserve(en.target); }
+      });
+    }, {threshold:0.12});
+    items.forEach(function(el){ io.observe(el); });
+  }
+</script>
+</body>
+</html>
