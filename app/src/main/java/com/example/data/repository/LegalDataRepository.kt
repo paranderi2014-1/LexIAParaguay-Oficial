@@ -14,6 +14,7 @@ import com.example.data.model.DeadlineRecord
 import com.example.data.model.LawArticle
 import com.example.data.model.LegalConversation
 import com.example.data.model.LegalField
+import com.example.data.model.LegalMarco
 import com.example.data.model.LegalMessage
 import com.example.data.model.LegalNote
 import com.example.data.model.OfficialNotice
@@ -918,7 +919,7 @@ class LegalDataRepository(
                 .ifBlank { "https://www.bacn.gov.py/leyes-paraguayas" }
                 .take(500)
             val safeSupport = supportEmail.trim()
-                .ifBlank { "soporte@lexiapy.com" }
+                .ifBlank { LegalMarco.CONTACT_EMAIL }
                 .take(160)
             val safeNotice = maintenanceNotice.trim().take(500)
 

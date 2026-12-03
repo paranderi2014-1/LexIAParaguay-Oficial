@@ -36,6 +36,7 @@ import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -80,6 +81,8 @@ import com.example.R
 import com.example.data.firebase.attemptAutoSignIn
 import com.example.data.firebase.onGoogleSignInClicked
 import com.example.data.model.AdminConfig
+import com.example.data.model.LegalMarco
+import com.example.ui.components.LegalMarcoDialog
 
 private val AuthBgTop = Color(0xFF0A172A)
 private val AuthBgBottom = Color(0xFF0F1E34)
@@ -108,6 +111,9 @@ fun AuthScreen(
     var infoMessage by remember { mutableStateOf<String?>(null) }
     var showForgotDialog by remember { mutableStateOf(false) }
     var showCreateAccountDialog by remember { mutableStateOf(false) }
+    var showLegalMarco by remember { mutableStateOf(false) }
+    var legalMarcoDoc by remember { mutableStateOf(LegalMarco.PRIVACY_ID) }
+    var acceptedLegal by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         attemptAutoSignIn(
@@ -567,10 +573,24 @@ fun AuthScreen(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 Text(
-                    text = "Referencia oficial: www.lexiapy.com",
+                    text = "Referencia oficial: ${LegalMarco.SITE_URL}",
                     color = AuthMutedText.copy(alpha = 0.7f),
                     fontSize = 11.sp,
                     textAlign = TextAlign.Center
+                )
+                Text(
+                    text = "Al ingresar aceptás el Marco Legal (Privacidad · Aviso IA · Términos)",
+                    color = Color(0xFFC6A664),
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .clickable {
+                            legalMarcoDoc = LegalMarco.PRIVACY_ID
+                            showLegalMarco = true
+                        }
+                        .padding(vertical = 6.dp)
+                        .testTag("legal_marco_link")
                 )
             }
         }
@@ -610,14 +630,36 @@ fun AuthScreen(
             onDismissRequest = { showCreateAccountDialog = false },
             title = { Text("Crear cuenta profesional") },
             text = {
-                Text(
-                    "Al seleccionar \"Continuar con Google\" se registra automáticamente tu perfil de Abogado en la nube " +
-                        "para sincronizar historial de chat, leyes favoritas de la BACN, expedientes y plazos procesales.\n\n" +
-                        "Si solo deseas explorar guías ciudadanas e información legal pública, presiona el botón INVITADOS."
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        "Al seleccionar \"Continuar con Google\" se registra automáticamente tu perfil de Abogado en la nube " +
+                            "para sincronizar historial de chat, leyes favoritas de la BACN, expedientes y plazos procesales.\n\n" +
+                            "Si solo deseas explorar guías ciudadanas e información legal pública, presiona el botón INVITADOS."
+                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(
+                            checked = acceptedLegal,
+                            onCheckedChange = { acceptedLegal = it },
+                            modifier = Modifier.testTag("legal_acceptance_checkbox")
+                        )
+                        Text(
+                            text = LegalMarco.ACCEPTANCE_TEXT,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                    TextButton(
+                        onClick = {
+                            legalMarcoDoc = LegalMarco.PRIVACY_ID
+                            showLegalMarco = true
+                        }
+                    ) {
+                        Text(text = "Leer el Marco Legal completo", fontSize = 12.sp)
+                    }
+                }
             },
             confirmButton = {
                 Button(
+                    enabled = acceptedLegal,
                     onClick = {
                         showCreateAccountDialog = false
                         launchGoogleAuth()
@@ -636,6 +678,13 @@ fun AuthScreen(
                     Text("Entrar como Invitado")
                 }
             }
+        )
+    }
+
+    if (showLegalMarco) {
+        LegalMarcoDialog(
+            initialDocumentId = legalMarcoDoc,
+            onDismiss = { showLegalMarco = false }
         )
     }
 }

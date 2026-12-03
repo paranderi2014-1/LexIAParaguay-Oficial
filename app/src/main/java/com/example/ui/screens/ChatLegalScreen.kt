@@ -589,7 +589,10 @@ fun ChatLegalScreen(
                 Text(
                     text = stringResource(R.string.legal_disclaimer),
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 9.5.sp,
+                    lineHeight = 12.sp,
+                    modifier = Modifier.testTag("chat_ai_disclaimer")
                 )
             }
         }

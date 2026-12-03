@@ -29,6 +29,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -43,6 +44,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.data.model.LegalMarco
 import com.example.data.security.SecurityManager
 import com.example.ui.theme.AlertRedBg
 import com.example.ui.theme.AlertRedDeep
@@ -66,6 +68,7 @@ fun SecurityDialog(
     var testMfaInput by remember { mutableStateOf("") }
     var mfaVerifiedMessage by remember { mutableStateOf<String?>(null) }
     var currentTotpCode by remember { mutableStateOf(SecurityManager.generateMfaCode()) }
+    var showLegalMarco by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         while (true) {
@@ -298,6 +301,16 @@ fun SecurityDialog(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     lineHeight = 16.sp
                 )
+
+                TextButton(
+                    onClick = { showLegalMarco = true },
+                    modifier = Modifier.testTag("security_legal_marco_link")
+                ) {
+                    Text(
+                        text = "Ver Marco Legal (Privacidad · Aviso IA · Términos)",
+                        fontSize = 12.sp
+                    )
+                }
             }
         },
         confirmButton = {
@@ -306,4 +319,11 @@ fun SecurityDialog(
             }
         }
     )
+
+    if (showLegalMarco) {
+        LegalMarcoDialog(
+            initialDocumentId = LegalMarco.PRIVACY_ID,
+            onDismiss = { showLegalMarco = false }
+        )
+    }
 }

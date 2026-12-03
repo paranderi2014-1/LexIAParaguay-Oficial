@@ -101,8 +101,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.ai.GeminiLegalService
+import com.example.data.model.LegalMarco
 import com.example.data.repository.CitizenGuideArticle
 import com.example.data.repository.PublicCitizenData
+import com.example.ui.components.LegalMarcoDialog
 import com.example.ui.theme.NavyPrimary
 import com.example.ui.theme.NavySecondary
 import com.example.ui.theme.PureWhite
@@ -931,15 +933,19 @@ private fun CiudadanoSoporteTab(
             SupportActionCard(
                 icon = Icons.Filled.MailOutline,
                 title = "Contacto Oficial",
-                subtitle = "Correo: soporte@lexiapy.com • Web: www.lexiapy.com",
+                subtitle = "Correo: ${LegalMarco.CONTACT_EMAIL} • Tel./WhatsApp: ${LegalMarco.CONTACT_PHONE} • Web: ${LegalMarco.SITE_URL}",
                 actionLabel = "Enviar correo",
                 onClick = {
                     try {
                         context.startActivity(
-                            Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:soporte@lexiapy.com"))
+                            Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:${LegalMarco.CONTACT_EMAIL}"))
                         )
                     } catch (_: Exception) {
-                        Toast.makeText(context, "Contacto: soporte@lexiapy.com", Toast.LENGTH_LONG).show()
+                        Toast.makeText(
+                            context,
+                            "Contacto: ${LegalMarco.CONTACT_EMAIL} · ${LegalMarco.CONTACT_PHONE}",
+                            Toast.LENGTH_LONG
+                        ).show()
                     }
                 }
             )
@@ -950,7 +956,7 @@ private fun CiudadanoSoporteTab(
                 title = "Términos y Condiciones de Uso",
                 subtitle = "Alcance informativo de las guías jurídicas y límites de responsabilidad.",
                 actionLabel = "Leer términos",
-                onClick = { activeLegalDoc = "terminos" }
+                onClick = { activeLegalDoc = LegalMarco.TERMS_ID }
             )
         }
         item {
@@ -959,7 +965,16 @@ private fun CiudadanoSoporteTab(
                 title = "Política de Privacidad",
                 subtitle = "Tratamiento seguro de datos conforme a la Constitución Nacional y Ley N° 6534/20.",
                 actionLabel = "Leer política",
-                onClick = { activeLegalDoc = "privacidad" }
+                onClick = { activeLegalDoc = LegalMarco.PRIVACY_ID }
+            )
+        }
+        item {
+            SupportActionCard(
+                icon = Icons.Filled.Info,
+                title = "Aviso Legal de IA",
+                subtitle = "Las respuestas son orientativas, no constituyen asesoramiento legal y requieren verificación profesional.",
+                actionLabel = "Leer aviso",
+                onClick = { activeLegalDoc = LegalMarco.AI_NOTICE_ID }
             )
         }
         item {
@@ -990,39 +1005,33 @@ private fun CiudadanoSoporteTab(
         }
     }
 
-    if (activeLegalDoc != null) {
-        val (title, body) = when (activeLegalDoc) {
-            "terminos" -> "Términos y Condiciones" to
-                "LexIA Paraguay ofrece herramientas de orientación informativa sobre la legislación vigente de la República del Paraguay.\n\n" +
-                "1. Carácter informativo: Las guías ciudadanas, modelos de notas y respuestas de IA no constituyen asesoramiento legal individualizado ni patrocinio judicial.\n" +
-                "2. Verificación oficial: Toda norma debe verificarse en el texto oficial de la Biblioteca y Archivo Central del Congreso Nacional (BACN) o la Corte Suprema de Justicia (CSJ).\n" +
-                "3. Uso responsable: El usuario es responsable por la presentación de escritos o trámites ante organismos públicos."
-            "privacidad" -> "Política de Privacidad" to
-                "LexIA Paraguay protege tu privacidad en línea con el Art. 135 de la Constitución Nacional (Habeas Data) y la Ley N° 6534/20:\n\n" +
-                "1. Modo Invitado: No recolectamos contraseñas ni almacenamos consultas ciudadanas en servidores de base de datos.\n" +
-                "2. Cuentas Profesionales: Las conversaciones, expedientes y favoritos guardados con Google Sign-In se cifran en tránsito y quedan aislados bajo tu identificador de cuenta autenticado.\n" +
-                "3. Contacto de privacidad: soporte@lexiapy.com."
-            else -> "Centro de Ayuda" to
-                "• Inicio Invitado: Lee qué hace la app y realiza consultas iniciales rápidas.\n" +
-                "• Guías: Consulta artículos, glosario, modelos para copiar y pasos de trámites (MTESS, SEDECO, Alimentos, Antecedentes).\n" +
-                "• Buscador: Filtra por tema (Alquileres, Despidos, Divorcios, Deudas, Accidentes) o palabra clave."
+    when (activeLegalDoc) {
+        LegalMarco.PRIVACY_ID, LegalMarco.AI_NOTICE_ID, LegalMarco.TERMS_ID -> {
+            LegalMarcoDialog(
+                initialDocumentId = activeLegalDoc ?: LegalMarco.PRIVACY_ID,
+                onDismiss = { activeLegalDoc = null }
+            )
         }
-        AlertDialog(
-            onDismissRequest = { activeLegalDoc = null },
-            title = { Text(title) },
-            text = {
-                Text(
-                    text = body,
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.verticalScroll(rememberScrollState())
-                )
-            },
-            confirmButton = {
-                Button(onClick = { activeLegalDoc = null }) {
-                    Text("Entendido")
+        "ayuda" -> {
+            AlertDialog(
+                onDismissRequest = { activeLegalDoc = null },
+                title = { Text("Centro de Ayuda") },
+                text = {
+                    Text(
+                        text = "• Inicio Invitado: Lee qué hace la app y realiza consultas iniciales rápidas.\n" +
+                            "• Guías: Consulta artículos, glosario, modelos para copiar y pasos de trámites (MTESS, SEDECO, Alimentos, Antecedentes).\n" +
+                            "• Buscador: Filtra por tema (Alquileres, Despidos, Divorcios, Deudas, Accidentes) o palabra clave.",
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.verticalScroll(rememberScrollState())
+                    )
+                },
+                confirmButton = {
+                    Button(onClick = { activeLegalDoc = null }) {
+                        Text("Entendido")
+                    }
                 }
-            }
-        )
+            )
+        }
     }
 }
 

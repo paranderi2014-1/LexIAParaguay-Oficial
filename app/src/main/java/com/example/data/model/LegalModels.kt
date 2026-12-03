@@ -192,7 +192,7 @@ data class UserAccountProfile(
 data class AppGlobalConfig(
     val welcomeHeadline: String = "Asistente Jurídico Especializado en Normativa Paraguaya",
     val bacnBaseUrl: String = "https://www.bacn.gov.py/leyes-paraguayas",
-    val supportEmail: String = "soporte@lexiapy.com",
+    val supportEmail: String = LegalMarco.CONTACT_EMAIL,
     val maintenanceNotice: String = "",
     val updatedByEmail: String = "",
     @ServerTimestamp val updatedAt: Timestamp? = null

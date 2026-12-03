@@ -4,5 +4,5 @@
     <string name="official_reference">Referencia oficial: www.lexiapy.com</string>
     <string name="sign_in_google">Iniciar sesión con Google</string>
     <string name="sign_out">Cerrar sesión</string>
-    <string name="legal_disclaimer">Orientación jurídica generada por IA. Verifique siempre los textos vigentes en el BACN y la CSJ.</string>
+    <string name="legal_disclaimer">Aviso de IA: LexIAParaguay utiliza inteligencia artificial y puede cometer errores o citar normativa desactualizada. Sus respuestas son orientativas, no constituyen asesoramiento legal y requieren verificación obligatoria por un abogado matriculado. No ingrese datos sensibles sin anonimizar.</string>
 </resources>
